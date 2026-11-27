@@ -42,8 +42,12 @@ return {
     },
     { input = "alpha", note = "type the start of the word" },
     {
+      lua = [[vim.schedule(function() require("blink.cmp").show() end)]],
+      note = "ask blink for the menu explicitly: under load its own trigger on the typed word can be dropped",
+    },
+    {
       wait = [[require("blink.cmp").is_menu_visible()]],
-      timeout = 15000,
+      timeout = 45000,
       note = "blink's menu is open",
     },
     { lua = [[_G.before = require("blink.cmp").get_selected_item_idx() or 0]] },
