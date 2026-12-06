@@ -194,7 +194,7 @@ end
 ---The error a provider must fail a request with before sending it, or `nil`
 ---if it can carry every attachment in `list`.
 ---
----Refusing here rather than dropping the block is the whole point: a prompt
+---Refusing here rather than dropping the block is the point: a prompt
 ---that says "extract the tables from this page" with the page silently
 ---removed does not fail, it answers confidently about nothing. A provider
 ---that cannot carry the payload has to say so.

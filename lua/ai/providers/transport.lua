@@ -72,7 +72,7 @@ local function write_body_file(json)
   -- this path, so a pre-planted file or symlink cannot be followed and
   -- written through. `vim.fn.tempname()` is unpredictable and its directory
   -- is already private, which makes this belt-and-braces rather than a fix
-  -- -- but the whole point of the file is that the body is the user's
+  -- -- but the point of the file is that the body is the user's
   -- document, so the cheap guarantee is worth having.
   local fd, open_err = uv.fs_open(path, "wx", 384) -- 0600
   if not fd then
