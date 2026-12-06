@@ -67,7 +67,7 @@ about *this* plugin's request shape rather than about HTTP:
   the same number means the backstop always wins and exit 28 is unreachable.
   `transport.lua` therefore hands `vim.system` a `TIMEOUT_GRACE_MS` margin on
   top. `ai.providers.util.curl_exit_error` maps both 28 and 124 to the
-  `"timeout"` kind, so the backstop firing is still reported honestly.
+  `"timeout"` kind, so the backstop firing is still reported as a timeout.
 
 ## Provider registry
 
