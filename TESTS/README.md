@@ -317,7 +317,7 @@ here needed adjusting.
   across tests.
 - A module with no live-backend dependency (`ai.ui.ghost`,
   `ai.completion.context`) needs no stubbing at all -- a real scratch buffer
-  and the real `vim.api` are enough, and faster/more honest than mocking.
+  and the real `vim.api` are enough, and faster/more realistic than mocking.
 
 ## Coverage
 
