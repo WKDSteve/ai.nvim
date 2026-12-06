@@ -5,7 +5,7 @@
 --
 -- No sheet here reaches a real AI provider: `_G.use_fake()` registers a provider "sheet" that answers from a
 -- script, records every request in `_G.requests` and answers asynchronously (vim.schedule / a timer) like a real
--- one, so the `wait` steps of a sheet are honest. The live sheets (`live = { ... }`) are the exception: they set up
+-- one, so the `wait` steps of a sheet are accurate. The live sheets (`live = { ... }`) are the exception: they set up
 -- nothing of this and talk to the real API, and only under `testing sheets run --live`.
 
 -- luacheck: globals vim

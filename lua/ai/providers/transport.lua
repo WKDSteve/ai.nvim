@@ -29,7 +29,7 @@
 --- margin keeps `vim.system` what it is meant to be -- the backstop for a
 --- curl that ignores its own limit. `ai.providers.util.curl_exit_error`
 --- maps both codes to the `"timeout"` error kind, so the backstop firing is
---- still reported honestly rather than as a mystery exit code.
+--- still reported rather than as a mystery exit code.
 
 local curl = require("lib.nvim.net.curl")
 
