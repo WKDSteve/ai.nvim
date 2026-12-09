@@ -1,2 +1,5 @@
 doc/tags
 docs/map/
+
+# Agent worktrees (marksman reads only .gitignore)
+.claude/worktrees/
