@@ -349,9 +349,7 @@ local function read_settings(path)
   if not content then
     return nil
   end
-  if content:sub(1, 3) == "\239\187\191" then -- a UTF-8 BOM, as PowerShell writes one
-    content = content:sub(4)
-  end
+  content = require("lib.lua.strings.core").strip_bom(content) -- a UTF-8 BOM, as PowerShell writes one
   local ok, decoded = pcall(vim.json.decode, content, { luanil = { object = true, array = true } })
   return ok and type(decoded) == "table" and decoded or nil
 end

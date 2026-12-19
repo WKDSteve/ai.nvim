@@ -308,8 +308,8 @@ local function first_line(content)
   local bom = content:sub(1, 2)
   if bom == "\255\254" or bom == "\254\255" then
     content = utf16_to_ascii(content:sub(3), bom == "\255\254") or ""
-  elseif content:sub(1, 3) == "\239\187\191" then
-    content = content:sub(4)
+  else
+    content = require("lib.lua.strings.core").strip_bom(content)
   end
   for line in content:gmatch("[^\r\n]+") do
     -- Not `^%s*(.-)%s*$`: quadratic on a long run of blanks inside the line.
