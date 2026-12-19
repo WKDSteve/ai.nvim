@@ -19,6 +19,7 @@
 require("ai.@types")
 
 local attachments = require("ai.attachments")
+local control_secret = require("ai.control_secret")
 local lib_error = require("lib.lua.error")
 local sse = require("ai.providers.sse")
 local transport = require("ai.providers.transport")
@@ -127,9 +128,10 @@ function M.ask(req, cb)
   end
 
   local timeout_ms = req.timeout_ms or 60000
-  local prepare_err = transport.post_json(host(req) .. "/ask", {
+  local url = host(req) .. "/ask"
+  local prepare_err = transport.post_json(url, {
     method = "POST",
-    headers = { ["Content-Type"] = "application/json" },
+    headers = control_secret.with_auth(url, { ["Content-Type"] = "application/json" }),
     body = build_body(req),
     timeout_ms = timeout_ms,
   }, function(ok, data, obj)
@@ -186,9 +188,10 @@ function M.stream(req, handlers)
   -- also fire with an empty-but-"successful" response afterwards.
   local failed = false
 
-  local process, prepare_err = transport.stream_json(host(req) .. "/ask/stream", {
+  local url = host(req) .. "/ask/stream"
+  local process, prepare_err = transport.stream_json(url, {
     method = "POST",
-    headers = { ["Content-Type"] = "application/json" },
+    headers = control_secret.with_auth(url, { ["Content-Type"] = "application/json" }),
     body = build_body(req),
     timeout_ms = timeout_ms,
   }, {

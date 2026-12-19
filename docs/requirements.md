@@ -32,6 +32,9 @@
   - **ai_desktop**: an ai-desktop server reachable at `http://127.0.0.1:8080` (default,
     override with `AI_DESKTOP_HOST`; the old name `LOOMAI_HOST` still works, and so does the
     provider id `loomai`). Last in the default `provider_order`, see `docs/scope.md`.
+    Requests to a loopback ai-desktop carry `Authorization: Bearer <control.secret>`, read from its config
+    folder (`AI_DESKTOP_CONFIG_DIR`, else `%APPDATA%\ai-desktop` / `~/.config/ai-desktop`); without that file
+    they go out without the header, and the secret never goes to a host that is not this machine.
   - **claude-cli**: the Claude Code CLI (`claude`) on `PATH`, logged in
     (`claude auth status`). Opt-in -- not in the default `provider_order`;
     select it with `:Ai provider claude-cli`. It uses the account the CLI is

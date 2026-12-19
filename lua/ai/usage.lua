@@ -75,7 +75,10 @@ local function default_sender(url, body, on_failure)
   local transport = require("ai.providers.transport")
   local prepare_err = transport.post_json(url, {
     method = "POST",
-    headers = { ["Content-Type"] = "application/json" },
+    headers = require("ai.control_secret").with_auth(
+      url,
+      { ["Content-Type"] = "application/json" }
+    ),
     body = body,
     timeout_ms = M.TIMEOUT_MS,
   }, function(ok, data)
@@ -93,6 +96,10 @@ end
 
 ---@type Ai.Usage.Sender
 local sender = default_sender
+
+---@internal
+---The default sender itself, for tests that look at the headers it sends.
+M._default_sender = default_sender
 
 ---@internal
 ---Swap the sender (tests inject a stub); `nil` restores the default.
