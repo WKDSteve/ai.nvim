@@ -157,6 +157,7 @@ end
 local VALUE_SCHEMA = {
   provider_order = "string[]",
   agents = "table",
+  agent_dirs = "string[]",
   agent = "string|false",
   policy = "table",
   ["policy.allowed"] = "string[]",
@@ -441,8 +442,13 @@ end
 
 ---The fields of one agent preset, and the type each must have.
 ---@type table<string, string>
-local AGENT_FIELDS =
-  { provider = "string", model = "string", system = "string", repo_prompt = "boolean" }
+local AGENT_FIELDS = {
+  provider = "string",
+  model = "string",
+  system = "string",
+  description = "string",
+  repo_prompt = "boolean",
+}
 
 ---@internal
 ---Check `opts.agents` and `opts.agent` of the caller's copy, in place: an agent
@@ -474,7 +480,7 @@ local function check_agents(opts, issues)
         for field, value in pairs(def) do
           local kind = AGENT_FIELDS[field]
           if not kind then
-            problem = ("unknown field %q (allowed: provider, model, system, repo_prompt)"):format(
+            problem = ("unknown field %q (allowed: provider, model, system, description, repo_prompt)"):format(
               tostring(field)
             )
           elseif type(value) ~= kind or (kind == "string" and value == "") then
@@ -500,6 +506,37 @@ local function check_agents(opts, issues)
       report(("agent: %q is not one of the configured agents -- no agent is active"):format(agent))
       opts.agent = false
     end
+  end
+end
+
+---@internal
+---Add the presets of `opts.agent_dirs` to `opts.agents` of the caller's copy: a
+---preset set in the configuration wins over a file one of the same name, and
+---the clash is reported, like an invalid file (`ai.agent_files`).
+---@param opts table
+---@param issues string[]
+---@return nil
+local function merge_agent_files(opts, issues)
+  if type(opts.agent_dirs) ~= "table" or #opts.agent_dirs == 0 then
+    return
+  end
+  local notify = require("lib.nvim.notify").create("[ai]")
+  local files, problems = require("ai.agent_files").load(opts.agent_dirs)
+  if type(opts.agents) ~= "table" then
+    opts.agents = {}
+  end
+  for name, def in pairs(files) do
+    if opts.agents[name] ~= nil then
+      problems[#problems + 1] = ("agents.%s: also defined by a file in agent_dirs -- the configured preset wins"):format(
+        name
+      )
+    else
+      opts.agents[name] = def
+    end
+  end
+  for _, problem in ipairs(problems) do
+    issues[#issues + 1] = problem
+    notify.warn(problem)
   end
 end
 
@@ -541,6 +578,7 @@ function M.setup(user_opts)
   normalize_switch_groups(user_opts, _issues)
   warn_unknown_keys(user_opts, DEFAULTS, "")
   sanitize_values(user_opts, "", _issues)
+  merge_agent_files(user_opts, _issues)
   check_agents(user_opts, _issues)
   close_unknown_keys(user_opts, _issues)
   close_misspelt_policy(user_opts, _issues)

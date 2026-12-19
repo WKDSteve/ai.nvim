@@ -13,6 +13,7 @@ require("ai").setup({
   keys = {},                                  -- named API-key profiles per provider; empty = each provider's own variable, see "Key profiles"
   model = {},                                 -- e.g. { claude = "claude-opus-5-5" } -- not validated here, see "Model ids" below
   agents = {},                                -- named presets { name = { provider, model, system } }, see "Agents" below
+  agent_dirs = {},                            -- folders with preset files (<name>.md, <name>/SKILL.md), see "Agents from files" below
   agent = false,                              -- the agent active at startup, a name from agents; false = none
   repo_prompt = {
     file = ".ai.md",                          -- the repository's prompt file, relative to the project root, see "Repository prompt file" below
@@ -205,6 +206,34 @@ an unknown field (`modell`), a field of the wrong type or a name with
 whitespace is dropped, and `agent = "x"` for an `x` that does not exist
 leaves no agent active -- each is warned about at `setup()` and listed by
 `:checkhealth ai`.
+
+### Agents from files
+
+`agent_dirs` lists folders whose Markdown files become presets, in the shape of
+Claude Code skills, so a local model and Claude Code can share one recipe:
+
+```lua
+agent_dirs = { ".ai/agents", "~/.agents" }, -- earlier folder wins
+```
+
+A preset is `<dir>/<name>.md` or `<dir>/<name>/SKILL.md`. The frontmatter
+reads `name` (default: file or folder name), `description`, `provider` and
+`model`; the body is the system prompt. Other keys (`allowed-tools`, ...) are
+Claude Code's and ignored: a preset stays single-turn and carries no tools
+(`docs/scope.md`).
+
+```markdown
+---
+name: review
+description: Strict code review
+provider: claude
+---
+You review code. Be strict.
+```
+
+A preset in `agents` wins over a file of the same name, an earlier folder over
+a later one; each clash and each invalid file (no frontmatter, unusable name)
+is skipped with a warning at `setup()` and listed by `:checkhealth ai`.
 
 ## Repository prompt file
 

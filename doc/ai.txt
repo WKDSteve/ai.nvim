@@ -152,6 +152,7 @@ DEFAULTS.lua` is the source of truth. >lua
     keys = {},                                -- named API-key profiles per provider; empty = each provider's own variable
     model = {},                               -- e.g. { claude = "claude-opus-5-5" }
     agents = {},                              -- named presets { name = { provider, model, system } }, see |:Ai-agent|
+    agent_dirs = {},                          -- folders with preset files (<name>.md, <name>/SKILL.md), see |:Ai-agent|
     agent = false,                            -- the agent active at startup, a name from agents; false = none
     repo_prompt = {
       file = ".ai.md",                        -- the repository's prompt file, relative to the project root, see |:Ai-trust|
@@ -373,6 +374,13 @@ MISSING: reason".
     },
     agent = "review",
 <
+  More presets can come from Markdown files with a frontmatter block (`name`,
+  `description`, `provider`, `model`; the body is the system prompt; other keys
+  are ignored), the shape of Claude Code skills: `<dir>/<name>.md` or
+  `<dir>/<name>/SKILL.md` for each folder in `config.agent_dirs`. A preset in
+  `agents` wins over a file of the same name, an earlier folder over a later
+  one; clashes and invalid files are warned about and listed by
+  `:checkhealth ai`.
   An agent with `repo_prompt = true` adds the repository's own prompt file
   after its `system`, see |:Ai-trust|.
 

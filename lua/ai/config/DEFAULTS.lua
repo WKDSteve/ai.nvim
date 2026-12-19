@@ -51,6 +51,14 @@ local DEFAULTS = {
   -- (`:Ai trust`); no agent does by default.
   agents = {},
 
+  -- Folders with more presets as Markdown files (Claude Code skill shape):
+  -- `<dir>/<name>.md` or `<dir>/<name>/SKILL.md`, frontmatter `name`,
+  -- `description`, `provider`, `model`, the body is the system prompt; other
+  -- keys are ignored. A preset in `agents` wins over a file of the same name,
+  -- an earlier folder over a later one; clashes and invalid files are warned
+  -- about and listed by `:checkhealth ai`. `~` is expanded. Empty = none.
+  agent_dirs = {},
+
   -- The agent that is active at startup, a name from `agents`; `false` is none.
   -- `:Ai agent <name>` changes it for the running session only (nothing is
   -- persisted, like `:Ai provider`).

@@ -8,6 +8,7 @@
 ---@field provider? string Provider id (or `"auto"`); the request's own `provider` wins
 ---@field model? string Model for that provider; used only when the resolved provider is the agent's own (or the agent names none)
 ---@field system? string System prompt; a request that sets `system` itself (edits do) keeps its own
+---@field description? string What the preset is for (set by preset files)
 ---@field repo_prompt? boolean Add the repository's trusted prompt file (`config.repo_prompt`, `:Ai trust`) after `system`; a missing or untrusted file refuses the request
 
 ---@class Ai.RepoPromptOptions
@@ -21,6 +22,7 @@
 ---@field keys? table<string, Ai.KeyProvider> Named API-key profiles per provider id (`lua/ai/keys.lua`); empty (default) = each provider reads its own environment variable
 ---@field model? table<string, string> Default model per provider id, e.g. `{ claude = "claude-opus-5-5" }`
 ---@field agents? table<string, Ai.Agent> Named presets of provider, model and system prompt (default `{}`); see `:Ai agent`
+---@field agent_dirs? string[] Folders of preset files (`<name>.md`, `<name>/SKILL.md`; frontmatter + system prompt), default `{}`; `agents` wins on a clash
 ---@field agent? string|false Name of the active agent from `agents`, `false` (default) = none; changed for the session by `:Ai agent`
 ---@field repo_prompt? Ai.RepoPromptOptions The repository's own system-prompt file, for agents with `repo_prompt = true`
 ---@field timeout_ms? integer Request timeout in ms, passed through to lib.nvim.net.curl (default 60000)
