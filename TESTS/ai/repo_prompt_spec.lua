@@ -280,6 +280,26 @@ describe("ai.repo_prompt", function()
       end
     )
 
+    it("a store broken again keeps every earlier backup", function()
+      write(root .. "/.ai.md", "Answer in German.")
+      local rp = setup()
+      for _, broken in ipairs({ "{ first", "{ second", "{ third" }) do
+        write(store, broken)
+        rp.show()
+        assert.are.equal(root .. "/.ai.md", rp.allow())
+        assert.are.equal("Answer in German.", rp.load())
+      end
+      local kept = {}
+      for _, suffix in ipairs({ ".corrupt", ".corrupt.2", ".corrupt.3" }) do
+        local f = io.open(store .. suffix, "rb")
+        kept[#kept + 1] = f and f:read("*a") or "missing"
+        if f then
+          f:close()
+        end
+      end
+      assert.are.same({ "{ first", "{ second", "{ third" }, kept)
+    end)
+
     it("a broken store trusts nothing", function()
       write(root .. "/.ai.md", "Answer in German.")
       write(store, "{ not json")

@@ -61,8 +61,23 @@ local function read_store()
 end
 
 ---@internal
+---The first free name to keep an unreadable store under: `<store>.corrupt`, then `<store>.corrupt.2`, `.3`, ... A
+---rename replaces its target, and each broken store holds the records made since the one before it.
+---@param path string
+---@return string
+local function backup_path(path)
+  local base = path .. ".corrupt"
+  local candidate, n = base, 1
+  while vim.uv.fs_lstat(candidate) do
+    n = n + 1
+    candidate = ("%s.%d"):format(base, n)
+  end
+  return candidate
+end
+
+---@internal
 ---Write the store atomically (a sibling temp file renamed over it: a crash or a full disk leaves the old store or
----the new one, never half of one). A store that could not be read is kept as `<store>.corrupt` first, so the
+---the new one, never half of one). A store that could not be read is kept under `backup_path()` first, so the
 ---records it held are not silently replaced by the one being written. `data` was read right before, so a second
 ---Neovim that wrote meanwhile loses at most what it wrote in that moment.
 ---@param data table<string, string>
@@ -72,14 +87,15 @@ end
 local function write_store(data, corrupt)
   local path = M.store_path()
   if corrupt then
-    local ok, err = vim.uv.fs_rename(path, path .. ".corrupt")
+    local backup = backup_path(path)
+    local ok, err = vim.uv.fs_rename(path, backup)
     if not ok then
       return false,
-        ("the unreadable store could not be kept as %s.corrupt: %s"):format(path, tostring(err))
+        ("the unreadable store could not be kept as %s: %s"):format(backup, tostring(err))
     end
     require("lib.nvim.notify").create("[ai]").warn(
-      ("the trust store could not be read; it is kept as %s.corrupt and a new one is started"):format(
-        path
+      ("the trust store could not be read; it is kept as %s and a new one is started"):format(
+        backup
       )
     )
   end
