@@ -168,6 +168,37 @@ describe("ai.providers.ai_desktop", function()
       assert.are.equal("Hello", done_res.text)
     end)
 
+    -- With a fallback chain the server announces each attempt before its text: an event without `delta`.
+    it("passes over the events of a fallback chain, which carry no delta", function()
+      package.loaded["lib.nvim.net.curl"] = {
+        fetch_stream = function(_, _, handlers)
+          handlers.on_chunk('data: {"model":"qwen3"}')
+          handlers.on_chunk(
+            'data: {"model":"claude-sonnet","fallback_from":[{"model":"qwen3","error_kind":"unreachable"}]}'
+          )
+          handlers.on_chunk('data: {"delta":null}')
+          handlers.on_chunk('data: {"delta":"Hi"}')
+          handlers.on_done({ code = 0, signal = 0, stdout = "", stderr = "" })
+        end,
+      }
+      local ai_desktop = require("ai.providers.ai_desktop")
+      local chunks, errors, done_res = {}, {}, nil
+      ai_desktop.stream({ prompt = "hi" }, {
+        on_chunk = function(d)
+          chunks[#chunks + 1] = d == nil and "called without text" or d
+        end,
+        on_error = function(e)
+          errors[#errors + 1] = e
+        end,
+        on_done = function(r)
+          done_res = r
+        end,
+      })
+      assert.are.same({}, errors)
+      assert.are.same({ "Hi" }, chunks)
+      assert.are.equal("Hi", done_res.text)
+    end)
+
     it("reports a mid-stream error event as on_error", function()
       package.loaded["lib.nvim.net.curl"] = {
         fetch_stream = function(_, _, handlers)
