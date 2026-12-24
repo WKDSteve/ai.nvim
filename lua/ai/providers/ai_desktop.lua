@@ -2,12 +2,12 @@
 --- Provider backend for a local ai-desktop server (`POST /ask`, `POST
 --- /ask/stream`). ai-desktop's own HTTP contract is specified in
 --- `nvim/docs/ROADMAP/reports/ai-desktop-ai-nvim-integration.md` (Aufgabe B/C)
---- and implemented in `E:\repos\ai-desktop\src\main.cpp` -- unlike Claude/OpenAI,
---- ai-desktop's stream endpoint was designed against that report from the start,
---- so it never hits the "fatal error arrives as a plain, non-SSE JSON body"
---- quirk `ai.providers.sse`'s `recover_error_body` exists for: an ai-desktop
---- error, streaming or not, is always `{"error":{"message":...}}`, and a
---- stream-time error is always a regular `data: {"error":...}` event.
+--- and implemented in ai-desktop's `src/main.cpp`. An ai-desktop error,
+--- streaming or not, is always `{"error":{"message":...}}`. An error of a
+--- running stream is a regular `data: {"error":...}` event; a request refused
+--- before the stream starts (no proof, a malformed field, a project whose
+--- profile it does not take) is answered with that JSON as a plain body and a
+--- 4xx status, which curl does not report: `sse.recover_error_body` finds it.
 ---
 --- Attachments: none. ai-desktop's `/ask` contract is prompt-and-system text,
 --- and there is no field to smuggle bytes through -- so both capability
@@ -212,6 +212,7 @@ function M.stream(req, handlers)
 
   local timeout_ms = req.timeout_ms or 60000
   local text_parts = {}
+  local non_data_lines = {}
   -- Set once an error is reported mid-stream so `on_done` below doesn't
   -- also fire with an empty-but-"successful" response afterwards.
   local failed = false
@@ -225,7 +226,13 @@ function M.stream(req, handlers)
   }, {
     on_chunk = function(line)
       local payload = sse.data_payload(line)
-      if not payload or payload == "" or payload == "[DONE]" then
+      if not payload then
+        if line ~= "" then
+          non_data_lines[#non_data_lines + 1] = line
+        end
+        return
+      end
+      if payload == "" or payload == "[DONE]" then
         return
       end
       local ok, decoded = pcall(vim.json.decode, payload)
@@ -261,6 +268,19 @@ function M.stream(req, handlers)
       if util.process_failed(obj) then
         if handlers.on_error then
           handlers.on_error(util.curl_exit_error("ai_desktop", obj, timeout_ms))
+        end
+        return
+      end
+      local refused = #text_parts == 0 and sse.recover_error_body(non_data_lines)
+      if refused and refused.error ~= nil then
+        if handlers.on_error then
+          handlers.on_error(
+            lib_error.new(
+              "api_error",
+              "ai_desktop error: " .. error_message(refused.error),
+              refused.error
+            )
+          )
         end
         return
       end

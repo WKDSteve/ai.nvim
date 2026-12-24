@@ -217,6 +217,29 @@ describe("ai.providers.ai_desktop", function()
       assert.is_true(err.message:find("server crashed", 1, true) ~= nil)
     end)
 
+    it("reports a request refused before the stream as on_error, not as an empty answer", function()
+      -- what the real server sends with a 401/400/403: a plain JSON body, and curl exits 0
+      package.loaded["lib.nvim.net.curl"] = {
+        fetch_stream = function(_, _, handlers)
+          handlers.on_chunk('{"error":{"message":"the control secret is required"}}')
+          handlers.on_done({ code = 0 })
+        end,
+      }
+      local ai_desktop = require("ai.providers.ai_desktop")
+      local err, done
+      ai_desktop.stream({ prompt = "hi" }, {
+        on_error = function(e)
+          err = e
+        end,
+        on_done = function()
+          done = true
+        end,
+      })
+      assert.is_nil(done)
+      assert.are.equal("api_error", err.kind)
+      assert.is_truthy(err.message:find("the control secret is required", 1, true))
+    end)
+
     it("reports a non-zero curl exit as on_error", function()
       package.loaded["lib.nvim.net.curl"] = {
         fetch_stream = function(_, _, handlers)

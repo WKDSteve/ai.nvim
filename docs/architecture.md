@@ -130,11 +130,10 @@ real Gemini error response** (no `GEMINI_API_KEY` was available while writing
 it). Verify this during the next live test pass, see `docs/ROADMAP/reports/
 ai/live-testing-plan.md` in the nvim config repo.
 
-`ai_desktop` is SSE too, but deliberately does not need any of that: its server
-(a project this collection also controls) was specified and implemented so
-that a stream-time error is always a regular `data: {"error":...}` event,
-never a raw non-SSE body -- see `nvim/docs/ROADMAP/reports/
-ai-desktop-ai-nvim-integration.md`, Aufgabe C/D.
+`ai_desktop` is SSE too. An error of a running stream is a regular
+`data: {"error":...}` event there; a request its server refuses before the
+stream starts (no proof, a malformed field) is a plain JSON body with a 4xx
+status, so it uses the same `recover_error_body`.
 
 ## Inline completion
 
