@@ -34,6 +34,10 @@ require("ai").setup({
     num_ctx = 32768,                          -- context window every Ollama request asks for; false = Ollama's own default, see "Ollama context window"
   },
 
+  ai_desktop = {
+    project = false,                          -- true = ai-desktop puts the project's AGENTS.md (else CLAUDE.md) and USER.md ahead of the system prompt, see "Project profile (ai-desktop)"
+  },
+
   ui = {
     enable = true,
     progress_style = "auto",                  -- "auto" | "notify" | "statusline" | "echo" | "fidget" | "float" | "kit"
@@ -291,6 +295,23 @@ beginning and answers from the rest, which looks like a model that ignored the b
   larger than `num_ctx`. It still sends the request.
 - `false` sends no `num_ctx`: Ollama's own default (or `OLLAMA_CONTEXT_LENGTH` on the server) applies, and
   nothing is checked.
+
+## Project profile (ai-desktop)
+
+ai-desktop can put the profile of a project ahead of the system prompt: its `AGENTS.md` (else `CLAUDE.md`) and
+`USER.md`. With `ai_desktop = { project = true }` ai.nvim names the project of the current buffer (the folder with
+`.git` above its file, or above the working directory when the buffer is no file) in each request to the
+`ai_desktop` provider.
+
+- Off by default. These files instruct the model and may come from any repository you cloned; unlike the prompt file
+  of `:Ai trust` nobody asks you about their content first. And they go to the model of the request, a cloud model
+  included, unless ai-desktop lists the folder as private.
+- A project without these files is not named, and the request goes out as before.
+- A request with its own system prompt (the in-place edits, the completion) and a bulk request name no project.
+- `req.project` names a folder for one request (an absolute path), and `req.project = false` leaves it out.
+- It needs an ai-desktop on this machine that knows the field, and its `control.secret` (see
+  [requirements.md](requirements.md)). When ai-desktop refuses the profile (no proof, more than 32 KiB, a link that
+  leads out of the project, a private folder and a cloud model), the request fails with its message.
 
 ## OpenAI-compatible endpoints
 

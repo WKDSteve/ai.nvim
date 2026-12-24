@@ -428,6 +428,8 @@ function M.ask(req, cb, deps)
 
     local pre = vim.tbl_extend("force", {}, req)
     pre.bulk = nil
+    -- Unattended: only a project the request names itself, not `config.ai_desktop.project`.
+    pre.project = req.project or false
     -- Only an explicitly named provider that passed the bulk check may be
     -- opened past the plain allow-list; for "auto" this must stay unset.
     pre.allow_unlisted = (explicit and not policy.is_listed(requested)) or nil

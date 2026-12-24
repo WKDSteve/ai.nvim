@@ -107,6 +107,15 @@ local DEFAULTS = {
     num_ctx = 32768,
   },
 
+  -- ai-desktop only (see lua/ai/project.lua). `project = true` names the
+  -- project of the current buffer in a request, and ai-desktop puts its
+  -- AGENTS.md (else CLAUDE.md) and USER.md ahead of the system text. Off by
+  -- default: those files instruct the model, may come from any clone, and go
+  -- to a cloud model too when ai-desktop routes there.
+  ai_desktop = {
+    project = false,
+  },
+
   ui = {
     enable = true,
     progress_style = "auto",

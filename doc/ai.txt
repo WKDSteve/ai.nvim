@@ -173,6 +173,10 @@ DEFAULTS.lua` is the source of truth. >lua
       num_ctx = 32768,                        -- context window every Ollama request asks for; false = Ollama's own default
     },
 
+    ai_desktop = {
+      project = false,                        -- true = ai-desktop puts the project's AGENTS.md/CLAUDE.md and USER.md ahead of the system prompt
+    },
+
     ui = {
       enable = true,
       progress_style = "auto",                -- "auto"|"notify"|"statusline"|"echo"|"fidget"|"float"|"kit"
@@ -553,6 +557,11 @@ require("ai").ask({req}, {cb})
                             gemini and ollama, ignored by the others
     num_ctx      integer?   context window in tokens; only `ollama` sends it,
                             default `config.ollama.num_ctx`
+    project      string?    absolute path of the project whose profile
+                            (AGENTS.md, else CLAUDE.md, and USER.md)
+                            ai-desktop puts ahead of the system prompt; only
+                            `ai_desktop` on this machine. false = none,
+                            although `config.ai_desktop.project` is on
     effort       string?    low, medium, high, xhigh or max; claude sends it
                             to a model that takes it, ollama turns low into
                             think = false

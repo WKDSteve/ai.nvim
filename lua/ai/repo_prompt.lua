@@ -137,16 +137,11 @@ end
 ---@return string|nil path absolute, normalized
 ---@return LibErrorValue|nil err
 function M.locate(bufnr)
-  bufnr = bufnr or vim.api.nvim_get_current_buf()
   local name, err = file_name()
   if not name then
     return nil, err
   end
-  local start = vim.api.nvim_buf_is_valid(bufnr) and vim.api.nvim_buf_get_name(bufnr) or ""
-  if start == "" or vim.bo[bufnr].buftype ~= "" then
-    start = vim.fn.getcwd()
-  end
-  local root = require("lib.nvim.fs.find_root")({ markers = { ".git" } }).find(start)
+  local root, start = require("ai.project").root(bufnr)
   if not root then
     return nil,
       lib_error.new(

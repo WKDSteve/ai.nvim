@@ -176,6 +176,9 @@ local VALUE_SCHEMA = {
   -- sent as Ollama's `num_ctx`: 0, a fraction or a string would fail every Ollama request
   ollama = "table",
   ["ollama.num_ctx"] = "integer>=1|false",
+  -- compared with `== true`: a string "true" would silently mean off
+  ai_desktop = "table",
+  ["ai_desktop.project"] = "boolean",
   log_level = "number",
   ["ui.progress_style"] = { "auto", "notify", "statusline", "echo", "fidget", "float", "kit" },
   ["ui.badge_timeout_ms"] = "number",

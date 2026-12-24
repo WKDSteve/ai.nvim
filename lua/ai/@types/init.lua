@@ -29,6 +29,7 @@
 ---@field bulk? Ai.BulkConfig Guard rails for unattended bulk requests (`lua/ai/bulk.lua`)
 ---@field usage? Ai.UsageOptions Usage reporting to a local ai-desktop server (`lua/ai/usage.lua`)
 ---@field ollama? Ai.OllamaOptions Options of the `ollama` provider
+---@field ai_desktop? Ai.AiDesktopOptions Options of the `ai_desktop` provider
 ---@field ui? Ai.UiOptions
 ---@field keymaps? Ai.KeymapOptions
 ---@field which_key? Ai.WhichKeyOptions
@@ -45,6 +46,9 @@
 
 ---@class Ai.OllamaOptions
 ---@field num_ctx? integer|false Context window (tokens) every Ollama request asks for, sent as `options.num_ctx` (default 32768). Without it Ollama uses its own default -- as low as 4096 on a smaller GPU -- and silently drops the beginning of a longer prompt. Keep it fixed: a request with another value makes Ollama reload the model. `false` = send none.
+
+---@class Ai.AiDesktopOptions
+---@field project? boolean Name the project of the current buffer in a request to ai-desktop, which puts its `AGENTS.md` (else `CLAUDE.md`) and `USER.md` ahead of the system text (`lua/ai/project.lua`). `false` (default) = off. Not for a request with its own `system` and not for a bulk request.
 
 ---@class Ai.UsageOptions
 ---@field report? boolean Report one metadata event per request (`POST /usage/events` of ai-desktop: provider, model, stream, outcome, error kind, token counts, duration -- never prompt, system or answer text). `false` (default) = off; it is one extra network request per AI request. Requests to the `ai_desktop` provider are never reported (the server records those itself).
@@ -159,6 +163,7 @@
 ---@field api_key? string Overrides the provider's own env-var lookup for this request only. For an embedding plugin that already has the key in its own config (`pdfport.nvim`'s `claude_api_key`) and must not have to write it into the user's environment to use ai.nvim. Ignored by providers that need no key. **Set `provider` explicitly alongside it** -- a key belongs to one specific API, and under `provider = "auto"` it would be offered to whichever provider resolves first.
 ---@field host? string Overrides a provider's base URL for this request only: `ollama`, `ai_desktop`, and `openai` for an OpenAI-compatible endpoint when `provider = "openai"` (https, or http for localhost, no credentials in the URL; the OpenAI key is never sent there, see `AI_OPENAI_COMPAT_API_KEY`) -- same reasoning as `api_key`. Ignored by the other cloud providers, whose endpoint is not a user choice.
 ---@field num_ctx? integer Context window in tokens for this request. Only the `ollama` backend reads it (`options.num_ctx`); when the request leaves it unset, `config.ollama.num_ctx` fills it in. Ignored by the other providers, whose window is fixed by the model.
+---@field project? string|false Absolute path of the project folder whose profile ai-desktop puts ahead of the system text; `false` sends none although `config.ai_desktop.project` is on. Only the `ai_desktop` backend reads it, and only for an ai-desktop on this machine (another `host` fails with `"invalid_request"`).
 ---@field temperature? number Sampling temperature, sent by the providers that take one (`capabilities.temperature`: claude, openai, gemini, ollama); ignored by the others
 ---@field effort? "low"|"medium"|"high"|"xhigh"|"max" How much the model may think and spend on the answer. The `claude` backend sends it (`output_config.effort`), only to a model that takes it (`Ai.Provider.accepts_effort`): a level the model lacks is lowered to the nearest one it has (`xhigh` on Opus 4.6 becomes `high`), an unknown value is dropped. `ollama` turns `"low"` into `think = false` (a thinking model answers without thinking first) and sends nothing for the other levels; ignored by the other providers
 ---@field bulk? Ai.BulkOptions Run this request under the guard rails for unattended bulk use (`ai.ask` only; see `Ai.BulkOptions`). Not combinable with `allow_unlisted`, `attachments` or `context`.
@@ -218,6 +223,7 @@
 ---@field capabilities? Ai.ProviderCapabilities
 ---@field default_model? string The model the provider asks when `req.model` is unset (named in the result of a bulk request)
 ---@field accepts_effort? fun(model?: string): boolean Whether the API takes `Ai.Request.effort` for this model; absent means the provider ignores effort
+---@field takes_project? fun(req?: Ai.Request): boolean Whether `req` may name a project folder (`Ai.Request.project`); only `ai_desktop` has it
 ---@field accepts_temperature? fun(model?: string): boolean Whether the API takes a `temperature` for this model; absent means yes. `ai.bulk` skips its default temperature of 0 for a model that rejects one
 
 ---What a provider backend can carry, as a *transport* fact -- "this API has

@@ -106,6 +106,33 @@ local function with_ollama_hint(message)
   return message
 end
 
+---Whether a request may name a project: the folder is one of this machine and the server wants the control secret for
+---it, which never leaves this machine, so only a loopback ai-desktop gets one.
+---@param req? Ai.Request
+---@return boolean
+function M.takes_project(req)
+  return control_secret.is_loopback(host(req))
+end
+
+---@internal
+---Why `req` must not go out, or nil.
+---@param req Ai.Request
+---@return LibErrorValue|nil
+local function reject(req)
+  local rejected = attachments.unsupported("ai_desktop", M.capabilities, req.attachments)
+  if rejected then
+    return rejected
+  end
+  if req.project and not M.takes_project(req) then
+    return lib_error.new(
+      "invalid_request",
+      "ai_desktop: `project` is a folder of this machine and goes to an ai-desktop on this machine only",
+      { field = "project" }
+    )
+  end
+  return nil
+end
+
 ---@internal
 ---@param req Ai.Request
 ---@return string json
@@ -115,13 +142,14 @@ local function build_body(req)
     system = req.system,
     model = req.model,
     timeout_ms = req.timeout_ms,
+    project = req.project or nil,
   })
 end
 
 ---@param req Ai.Request
 ---@param cb fun(ok: boolean, res_or_err: Ai.Response|LibErrorValue)
 function M.ask(req, cb)
-  local rejected = attachments.unsupported("ai_desktop", M.capabilities, req.attachments)
+  local rejected = reject(req)
   if rejected then
     cb(false, rejected)
     return
@@ -174,7 +202,7 @@ end
 ---@param handlers Ai.StreamHandlers
 ---@return vim.SystemObj|nil
 function M.stream(req, handlers)
-  local rejected = attachments.unsupported("ai_desktop", M.capabilities, req.attachments)
+  local rejected = reject(req)
   if rejected then
     if handlers.on_error then
       handlers.on_error(rejected)

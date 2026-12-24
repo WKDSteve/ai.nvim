@@ -206,6 +206,19 @@ local function resolve(req)
       resolved.num_ctx = num_ctx
     end
   end
+  -- ai-desktop puts the profile of a project ahead of the system text. Like the repository's prompt file, it is not
+  -- added to a request with a system prompt of its own (an edit, a completion); `ai.bulk` keeps it off its requests.
+  if
+    provider.id == "ai_desktop"
+    and req.project == nil
+    and req.system == nil
+    and cfg.ai_desktop
+    and cfg.ai_desktop.project == true
+    and provider.takes_project
+    and provider.takes_project(req)
+  then
+    resolved.project = require("ai.project").default()
+  end
   local prompt, context_errors = build_prompt(resolved)
   resolved.prompt = prompt
 
