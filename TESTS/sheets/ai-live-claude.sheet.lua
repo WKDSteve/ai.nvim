@@ -9,7 +9,7 @@
 return {
   id = "ai.live-claude",
   title = "Live: claude available, ask, stream and a wrong key against the real API",
-  task = "ai.nvim/live-plan-ai-live-testing-plan-sortieren-erledigtes-abhaken",
+  task = "ai.nvim/abnahme-claude-api-funktionen-mit-dem-api-guthaben",
   live = {
     env = { "ANTHROPIC_API_KEY" },
     hosts = { "api.anthropic.com" },
