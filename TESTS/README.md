@@ -109,6 +109,11 @@ file profile, an empty one that must not fall back, reset; `:Ai key` and
 `ai-live-ai-desktop-claude` sends a `claude-` model through a local ai-desktop
 that holds its own key. `ai-claude-api-key-setup` is a manual sheet: getting a
 Console key and setting it, which only a person can do.
+`ai-live-openai-documents` asks the OpenAI API about a PDF through the request the
+provider builds, although it still declares `documents = false`: green is what lets
+that become true. `ai-live-plan-by-hand` is a manual sheet with what the live sheets
+leave to a person: the signed-in CLIs, a password manager, the quality of the
+completion.
 
 The two documentation specs are the odd ones out: they test the *documentation*
 (REL-08), not the code. Both read the docs at run time and diff them against the

@@ -9,7 +9,7 @@
 return {
   id = "ai.live-gemini",
   title = "Live: gemini available, ask, stream and a wrong key against the real API",
-  task = "ai.nvim/live-plan-ai-live-testing-plan-sortieren-erledigtes-abhaken",
+  task = "ai.nvim/abnahme-ai-live-plan-echte-keys-ollama-ai-desktop",
   live = {
     env = { "GEMINI_API_KEY" },
     hosts = { "generativelanguage.googleapis.com" },
