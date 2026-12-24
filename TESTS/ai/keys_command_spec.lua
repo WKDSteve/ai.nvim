@@ -291,6 +291,23 @@ describe("ai.keys command source", function()
       end)
     end)
 
+    it("a command ended by a signal gives no key, although its exit code is 0", function()
+      local keys = setup({ command = fake("io.write('whole-key')") })
+      local system = vim.system
+      ---@diagnostic disable-next-line: duplicate-set-field
+      vim.system = function(_, _, on_exit)
+        on_exit({ code = 0, signal = 9, stdout = "half-k", stderr = "" })
+        return {}
+      end
+      local called, ok, err = pcall(fetch, keys)
+      vim.system = system
+      assert.is_true(called)
+      assert.is_false(ok)
+      assert.is_truthy(err.message:find("killed (signal 9)", 1, true))
+      assert.is_nil(err.message:find("half", 1, true))
+      assert.is_nil(keys.get("claude", "ANTHROPIC_API_KEY"))
+    end)
+
     it("a command that hangs is killed after timeout_ms", function()
       local keys = setup({
         command = fake("vim.wait(15000, function() return false end, 20); io.write('k')"),

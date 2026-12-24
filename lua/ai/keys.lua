@@ -524,6 +524,9 @@ function M.fetch(id, cb)
         finish(nil, ("timed out after %d ms"):format(timeout))
       elseif res.code ~= 0 then
         finish(nil, ("exited with code %s"):format(tostring(res.code)))
+      elseif util.process_failed(res) then
+        -- Ended by a signal: what it printed may be half a key.
+        finish(nil, ("killed (signal %s)"):format(tostring(res.signal)))
       else
         local value = first_line(res.stdout or "")
         if value then

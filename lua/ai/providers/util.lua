@@ -109,6 +109,17 @@ function M.missing_key_error(id, env_var)
   )
 end
 
+---Whether a finished process did not end by itself with success. The exit code
+---alone does not say so: libuv reports a process that a signal ended with code 0
+---and only `signal` set, so an answer cut off in the middle would pass for a
+---whole one.
+---@nodiscard
+---@param obj vim.SystemCompleted
+---@return boolean
+function M.process_failed(obj)
+  return obj.code ~= 0 or (obj.signal or 0) ~= 0
+end
+
 ---Build the "curl exited non-zero" error every streaming provider's
 ---`on_done` reports identically once `fetch_stream` hands it a raw process
 ---object (see that function's doc comment: it never checks `obj.code`
@@ -123,6 +134,17 @@ function M.curl_exit_error(id, obj, timeout_ms)
       "timeout",
       timeout_ms and string.format("%s: request timed out after %d ms", id, timeout_ms)
         or (id .. ": request timed out"),
+      obj
+    )
+  end
+  if obj.code == 0 and (obj.signal or 0) ~= 0 then
+    return lib_error.new(
+      "network_error",
+      string.format(
+        "%s: curl was killed (signal %d) before the answer was complete",
+        id,
+        obj.signal
+      ),
       obj
     )
   end

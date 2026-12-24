@@ -82,6 +82,9 @@ function M.stream_prompt(prompt, context)
           )
         end,
         on_error = function(err)
+          if panel.cancelled then
+            return
+          end
           require("ai.ui.panel").append(panel, "\n\n[error] " .. err.message)
           require("ai.ui.panel").finish(panel, "error")
         end,

@@ -15,6 +15,7 @@ local M = {}
 ---@field progress Lib.Progress.Handle|nil
 ---@field streaming_shown? boolean  The "streaming..." status was set (once per stream).
 ---@field process vim.SystemObj|nil
+---@field cancelled? boolean its stream was stopped on purpose: the end of the killed process is no error
 ---@field lines string[]
 ---@field tail integer[]|nil {row, col} where the stream follow last put the cursor; `nil` before the first follow
 
@@ -190,6 +191,7 @@ end
 ---@param panel Ai.Ui.Panel
 function M.cancel(panel)
   if panel.process then
+    panel.cancelled = true
     require("lib.nvim.safe_api").safe_call(function()
       panel.process:kill(15)
     end)

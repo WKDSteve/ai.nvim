@@ -606,7 +606,7 @@ local function run(req, h)
         or table.concat(assistant_text, "")
       -- Dead (crashed, killed, cancelled) before its `result` event: whatever it
       -- streamed is a cut-off answer. A signal can leave the exit code at 0.
-      local died = obj.code ~= 0 or (obj.signal or 0) ~= 0
+      local died = util.process_failed(obj)
       if died and (not got_result or text == "") then
         fail(
           lib_error.new(

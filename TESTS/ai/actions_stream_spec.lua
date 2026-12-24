@@ -12,6 +12,9 @@ describe("ai.bindings.actions stream_prompt", function()
   local source_buf, panel_buf
   ---@type { buf: integer, win: integer, req: table }|nil
   local seen
+  ---@type table|nil
+  local handlers
+  local appended
 
   local function stub(name, value)
     if saved[name] == nil then
@@ -21,15 +24,16 @@ describe("ai.bindings.actions stream_prompt", function()
   end
 
   before_each(function()
-    seen = nil
+    seen, handlers, appended = nil, nil, {}
     stub("ai", {
       config = function()
         return { ui = {} }
       end,
-      stream = function(req)
+      stream = function(req, given)
+        handlers = given
         seen =
           { buf = vim.api.nvim_get_current_buf(), win = vim.api.nvim_get_current_win(), req = req }
-        return nil
+        return { kill = function() end }
       end,
     })
     stub("ui.kit", {
@@ -44,7 +48,9 @@ describe("ai.bindings.actions stream_prompt", function()
           return {
             set_lines = function() end,
             set_last_line = function() end,
-            append_lines = function() end,
+            append_lines = function(_, lines)
+              vim.list_extend(appended, lines)
+            end,
             on_close = function() end,
           }
         end,
@@ -52,7 +58,12 @@ describe("ai.bindings.actions stream_prompt", function()
     })
     stub("lib.nvim.progress", {
       create = function()
-        return { update = function() end, on_cancel = function() end, finish = function() end }
+        return {
+          update = function() end,
+          on_cancel = function() end,
+          finish = function() end,
+          cancel = function() end,
+        }
       end,
     })
     package.loaded["ai.bindings.actions"] = nil
@@ -93,6 +104,24 @@ describe("ai.bindings.actions stream_prompt", function()
       assert.are.equal(panel_buf, vim.api.nvim_get_current_buf())
     end
   )
+
+  describe("a curl that ended by a signal", function()
+    local err = { kind = "network_error", message = "curl was killed (signal 15)" }
+
+    it("writes no error into the panel of a stream that was stopped on purpose", function()
+      local actions = require("ai.bindings.actions")
+      actions.stream_prompt("fix it", nil)
+      assert.are.equal(1, actions.stop())
+      handlers.on_error(err)
+      assert.are.same({}, appended)
+    end)
+
+    it("is an error in the panel of any other stream", function()
+      require("ai.bindings.actions").stream_prompt("fix it", nil)
+      handlers.on_error(err)
+      assert.is_truthy(table.concat(appended, " "):find("[error] curl was killed", 1, true))
+    end)
+  end)
 
   it("starts the stream without a context as well", function()
     require("ai.bindings.actions").stream_prompt("fix it", nil)

@@ -338,7 +338,7 @@ function M.stream(req, handlers)
       if failed then
         return
       end
-      if obj.code ~= 0 then
+      if util.process_failed(obj) then
         if handlers.on_error then
           handlers.on_error(util.curl_exit_error("gemini", obj, timeout_ms))
         end

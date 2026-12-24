@@ -172,7 +172,7 @@ function M.version()
       })
       :wait()
   end)
-  if not ok or obj.code ~= 0 then
+  if not ok or util.process_failed(obj) then
     return nil
   end
   local line = util.trim((obj.stdout or ""):match("[^\r\n]+") or "")
@@ -531,7 +531,7 @@ local function run(req, h)
       local text = #streamed > 0 and table.concat(streamed, "")
         or (#answer_parts > 0 and table.concat(answer_parts, ""))
         or table.concat(other_parts, "")
-      local died = obj.code ~= 0 or (obj.signal or 0) ~= 0
+      local died = util.process_failed(obj)
       local failed = failure ~= nil or (got_result and exit_code ~= nil and exit_code ~= 0)
       -- A complete answer (its `result` event said success) survives a non-zero
       -- exit afterwards. Otherwise: the CLI's own failure is text on stderr and exit

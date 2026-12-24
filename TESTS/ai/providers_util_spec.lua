@@ -261,6 +261,24 @@ describe("ai.providers.util", function()
     end)
   end)
 
+  describe("a process ended by a signal", function()
+    it("is no success, although libuv reports exit code 0", function()
+      assert.is_true(util.process_failed({ code = 0, signal = 9 }))
+      assert.is_true(util.process_failed({ code = 7, signal = 0 }))
+      assert.is_false(util.process_failed({ code = 0, signal = 0 }))
+      assert.is_false(util.process_failed({ code = 0 }))
+    end)
+
+    it("names the signal, not the exit code 0", function()
+      local err = util.curl_exit_error("claude", { code = 0, signal = 9 })
+      assert.are.equal("network_error", err.kind)
+      assert.are.equal(
+        "claude: curl was killed (signal 9) before the answer was complete",
+        err.message
+      )
+    end)
+  end)
+
   describe("denil (property)", function()
     -- Random nested-table generator: a mix of scalars, vim.NIL and further
     -- nesting, both as array entries and named fields, to a bounded depth so
