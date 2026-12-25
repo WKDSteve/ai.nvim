@@ -47,7 +47,7 @@ local DEFAULT_TIMEOUT_MS = 60000
 local MAX_TIMEOUT_MS = 3600000
 
 ---@class Ai.Bulk.Deps
----@field resolve fun(req: Ai.Request): (Ai.Provider|nil, LibErrorValue|nil, Ai.Request, string[]|nil)
+---@field resolve fun(req: Ai.Request): (Ai.Provider|nil, LibErrorValue|nil, Ai.Request, string[]|nil, (fun(): LibErrorValue?, string?)|nil)
 ---@field dispatch fun(provider: Ai.Provider, req: Ai.Request, cb: function, alive?: fun(): boolean)
 
 ---@class Ai.Bulk.Job
@@ -408,6 +408,8 @@ function M.ask(req, cb, deps)
   ---Everything up to the start of the request. Raises on a malformed input
   ---the checks missed; `M.ask` turns that into a refusal.
   local function admit()
+    -- While this is true a job starts inside `ask`, right after `resolve` looked at the model rule.
+    local admitting = true
     local verr = validate(req)
     if verr then
       return refuse(verr)
@@ -434,7 +436,7 @@ function M.ask(req, cb, deps)
     -- opened past the plain allow-list; for "auto" this must stay unset.
     pre.allow_unlisted = (explicit and not policy.is_listed(requested)) or nil
 
-    local provider, rerr, resolved = deps.resolve(pre)
+    local provider, rerr, resolved, _, gate = deps.resolve(pre)
     if not provider then
       return refuse(
         rerr or lib_error.new("provider_resolution", "ai: unknown error resolving a provider")
@@ -512,32 +514,8 @@ function M.ask(req, cb, deps)
     refund = chars
     refund_gen, refund_session_gen = g.gen, session_gen
 
-    -- Determinism, where the provider can take it. What is sent is decided
-    -- here, once, and `res.bulk` reports exactly that: `bulk.temperature`
-    -- (a number, or false for none) wins over the request's own, which stands
-    -- when `bulk.temperature` is not set; without either it is 0. A provider
-    -- that has no temperature parameter gets none, and neither does a model
-    -- whose API rejects one: the default 0 is skipped there (an explicit number
-    -- still goes out, so a request that asked for one gets the API's own error).
-    local can_temp = type(provider.capabilities) == "table" and provider.capabilities.temperature
-    local model_takes_default = true
-    if type(provider.accepts_temperature) == "function" then
-      model_takes_default = provider.accepts_temperature(resolved.model or provider.default_model)
-    end
     local sent_temperature = nil ---@type number|nil
-    local bulk_temperature = bulk.temperature
-    if can_temp and bulk_temperature ~= false then
-      sent_temperature = bulk_temperature
-      if sent_temperature == nil then
-        sent_temperature = resolved.temperature
-      end
-      if sent_temperature == nil and model_takes_default then
-        sent_temperature = 0
-      end
-    end
-    resolved.temperature = sent_temperature
-
-    local model = resolved.model or provider.default_model or "default"
+    local model = "default"
 
     ---@param ok boolean
     ---@param res Ai.Response|LibErrorValue
@@ -596,6 +574,44 @@ function M.ask(req, cb, deps)
       -- From here on the characters are spent, whatever happens.
       refund = 0
       local started, start_err = pcall(function()
+        -- A job that waited for its turn: the rule may have changed since it was admitted.
+        if not admitting and gate then
+          local rule_err, rule_model = gate()
+          if rule_err then
+            finish(false, rule_err)
+            return
+          end
+          resolved.model = rule_model
+        end
+
+        -- Determinism, where the provider can take it. What is sent is decided
+        -- here, once, and `res.bulk` reports exactly that: `bulk.temperature`
+        -- (a number, or false for none) wins over the request's own, which stands
+        -- when `bulk.temperature` is not set; without either it is 0. A provider
+        -- that has no temperature parameter gets none, and neither does a model
+        -- whose API rejects one: the default 0 is skipped there (an explicit number
+        -- still goes out, so a request that asked for one gets the API's own error).
+        local can_temp = type(provider.capabilities) == "table"
+          and provider.capabilities.temperature
+        local model_takes_default = true
+        if type(provider.accepts_temperature) == "function" then
+          model_takes_default =
+            provider.accepts_temperature(resolved.model or provider.default_model)
+        end
+        local bulk_temperature = bulk.temperature
+        if can_temp and bulk_temperature ~= false then
+          sent_temperature = bulk_temperature
+          if sent_temperature == nil then
+            sent_temperature = resolved.temperature
+          end
+          if sent_temperature == nil and model_takes_default then
+            sent_temperature = 0
+          end
+        end
+        resolved.temperature = sent_temperature
+
+        model = resolved.model or provider.default_model or "default"
+
         local wait_ms = math.floor(request_timeout_ms(resolved.timeout_ms) + M.watchdog_grace_ms)
         timer = vim.uv.new_timer()
         if timer then
@@ -635,6 +651,7 @@ function M.ask(req, cb, deps)
     g.tail = g.tail + 1
     g.queue[g.tail] = job
     pump(g, limit)
+    admitting = false
     return handle
   end
 

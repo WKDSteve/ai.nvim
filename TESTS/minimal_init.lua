@@ -134,6 +134,10 @@ add_optional_dep("GITSUITE_NVIM_DIR", "gitsuite.nvim", "gitsuite.features.confli
 -- exist. A spec that needs settings files passes fixtures of its own.
 vim.env.CLAUDE_CONFIG_DIR = vim.fn.tempname()
 
+-- No spec may read the model rule of this machine: the variable names a file that does not exist. A spec about
+-- the rule points it at a file of its own.
+vim.env.AI_MODEL_RULE_FILE = vim.fn.tempname()
+
 -- Swap and shada stay off for the whole suite, including the child
 -- editors that reuse this file: stale swap files fail suites with E326.
 vim.o.swapfile = false

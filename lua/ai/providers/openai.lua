@@ -119,6 +119,15 @@ local function base_url(req)
   return scheme .. "://" .. host .. port .. path, true, nil
 end
 
+---Whether the request goes to the OpenAI API itself: only there do the model ids of `ai.providers.models` mean
+---anything, so only there does the model rule (`ai.model_rule`) pick one of them.
+---@param req? Ai.Request
+---@return boolean
+function M.takes_registry_models(req)
+  local _, custom = base_url(req)
+  return not custom
+end
+
 ---@internal
 ---The Chat Completions endpoint below `base`: a base that already ends in `/v1` (LM Studio's own
 ---spelling, `http://localhost:1234/v1`) gets `/chat/completions`, any other `/v1/chat/completions`.

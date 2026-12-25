@@ -159,6 +159,8 @@ end
 ---@return Ai.Request resolved_req
 ---@return string[]|nil context_errors see `build_prompt`'s doc -- `nil` when
 ---provider resolution itself failed (`err` is what matters then, not this)
+---@return (fun(): LibErrorValue?, string?)|nil gate the model rule check of
+---this request (`ai.model_rule.gate`), for a caller that sends it later
 local function resolve(req)
   local cfg = M.config()
   -- The active agent (`:Ai agent`) fills in what the request leaves open: a
@@ -186,6 +188,7 @@ local function resolve(req)
       agent_model = agent.model
     end
   end
+  local named = req.model ~= nil or agent_model ~= nil
   resolved.model = resolved.model or agent_model or cfg.model[provider.id]
   if resolved.system == nil and agent.repo_prompt then
     -- The repository's own prompt file, only once its content is trusted
@@ -199,6 +202,13 @@ local function resolve(req)
   else
     resolved.system = resolved.system or agent.system
   end
+  -- The machine's rule about AI models, once the model is known and every other barrier has been passed.
+  local gate = require("ai.model_rule").gate(provider, resolved, named)
+  local rule_err, model = gate()
+  if rule_err then
+    return nil, rule_err, req, nil
+  end
+  resolved.model = model
   -- Only ollama takes a context window per request; the others have none to set.
   if provider.id == "ollama" and resolved.num_ctx == nil then
     local num_ctx = cfg.ollama and cfg.ollama.num_ctx
@@ -222,7 +232,7 @@ local function resolve(req)
   local prompt, context_errors = build_prompt(resolved)
   resolved.prompt = prompt
 
-  return provider, nil, resolved, context_errors
+  return provider, nil, resolved, context_errors, gate
 end
 
 ---@internal

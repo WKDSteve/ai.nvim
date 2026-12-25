@@ -22,20 +22,60 @@ local function prompt_for_text(cb)
   })
 end
 
+---@internal
+---A request the person started was refused by the model rule (`ai.model_rule`): show the contradiction and ask
+---once whether this one request goes out all the same. The default is No. Returns false when there is nothing to
+---ask (another error, or the request was confirmed already); the caller then reports the error itself.
+---@param err LibErrorValue
+---@param confirmed boolean|nil the refused request already carried `confirm_rule`
+---@param yes fun() send again with `confirm_rule = true`
+---@param no fun() report the refusal
+---@return boolean asked
+local function ask_past_rule(err, confirmed, yes, no)
+  if confirmed or err.kind ~= "model_rule" then
+    return false
+  end
+  -- Scheduled: a refusal arrives while the request is still being made.
+  vim.schedule(function()
+    require("ui.kit").confirm({
+      question = err.message .. "\nSend this one request anyway?",
+      choices = { "No", "Yes" },
+      on_answer = function(choice)
+        if choice == "Yes" then
+          yes()
+        else
+          no()
+        end
+      end,
+    })
+  end)
+  return true
+end
+
 ---Ask once, non-streaming; shows the answer in a read-only viewer popup.
 ---Prompts for text first when `prompt` is empty.
 ---@param prompt string
 ---@param context? Ai.ContextDefaults
 ---@return nil
 function M.ask_prompt(prompt, context)
-  local function run(text)
+  local function run(text, confirmed)
     local notify = require("lib.nvim.notify").create("[ai]")
     local progress = require("lib.nvim.progress").create({ title = "[ai]" })
-    require("ai").ask({ prompt = text, context = context }, function(ok, res)
+    local req = { prompt = text, context = context, confirm_rule = confirmed }
+    require("ai").ask(req, function(ok, res)
       progress:finish()
       if not ok then
         ---@cast res LibErrorValue
-        notify.error(res.message)
+        local function report()
+          notify.error(res.message)
+        end
+        if
+          not ask_past_rule(res, confirmed, function()
+            run(text, true)
+          end, report)
+        then
+          report()
+        end
         return
       end
       require("ui.kit").popup({
@@ -70,8 +110,11 @@ function M.stream_prompt(prompt, context)
       theme = cfg.ui.panel_theme,
       progress_style = cfg.ui.progress_style,
     })
-    local function start()
-      return require("ai").stream({ prompt = text, context = context }, {
+    local launch ---@type fun(confirmed?: boolean)
+    ---@param confirmed boolean|nil
+    local function start(confirmed)
+      local req = { prompt = text, context = context, confirm_rule = confirmed }
+      return require("ai").stream(req, {
         on_chunk = function(delta)
           require("ai.ui.panel").append(panel, delta)
         end,
@@ -85,18 +128,38 @@ function M.stream_prompt(prompt, context)
           if panel.cancelled then
             return
           end
-          require("ai.ui.panel").append(panel, "\n\n[error] " .. err.message)
-          require("ai.ui.panel").finish(panel, "error")
+          local function report()
+            require("ai.ui.panel").append(panel, "\n\n[error] " .. err.message)
+            require("ai.ui.panel").finish(panel, "error")
+          end
+          local function again()
+            -- Closed while the question was open: the answer would have no panel, or the request no context.
+            local open = not panel.surface or vim.api.nvim_win_is_valid(panel.surface.winid)
+            if open and vim.api.nvim_win_is_valid(source_win) then
+              launch(true)
+            else
+              report()
+            end
+          end
+          if not ask_past_rule(err, confirmed, again, report) then
+            report()
+          end
         end,
       })
     end
-    local process
-    if vim.api.nvim_win_is_valid(source_win) and source_win ~= vim.api.nvim_get_current_win() then
-      process = vim.api.nvim_win_call(source_win, start)
-    else
-      process = start()
+    launch = function(confirmed)
+      local function go()
+        return start(confirmed)
+      end
+      local process
+      if vim.api.nvim_win_is_valid(source_win) and source_win ~= vim.api.nvim_get_current_win() then
+        process = vim.api.nvim_win_call(source_win, go)
+      else
+        process = go()
+      end
+      require("ai.ui.panel").attach_process(panel, process)
     end
-    require("ai.ui.panel").attach_process(panel, process)
+    launch()
   end
 
   if prompt ~= "" then
@@ -190,50 +253,63 @@ local function run_edit(system, prompt, range, apply)
       notify.error("This buffer is not modifiable -- nothing was sent")
       return
     end
-    local progress = require("lib.nvim.progress").create({ title = "[ai]" })
-    require("ai").ask({
-      prompt = block .. "\n\nTask: " .. task,
-      system = system,
-      -- Only the claude backend reads this today (Ai.Request's own doc),
-      -- but a rewrite/append/prepend answer is plausibly longer than a
-      -- short chat reply, and the plugin-wide default (4096) is sized for
-      -- the latter -- give edit requests more headroom before hitting it.
-      max_tokens = 8192,
-    }, function(ok, res)
-      progress:finish()
-      if not ok then
-        ---@cast res LibErrorValue
-        notify.error(res.message)
-        return
-      end
-      if edit.buffer_changed(bufnr, changedtick) then
-        notify.warn(
-          "Buffer changed while waiting for a response -- discarded it rather than risk editing the wrong lines"
-        )
-        return
-      end
-      if edit.is_truncated(res.stop_reason) then
-        notify.warn(
-          "Response was cut off (stop_reason: "
-            .. tostring(res.stop_reason)
-            .. ") -- discarded rather than write incomplete code. Try a smaller selection."
-        )
-        return
-      end
-      local new_lines = edit.parse_lines(res.text)
-      if #new_lines == 0 then
-        notify.warn("Empty response, buffer left unchanged")
-        return
-      end
-      -- `edit.buffer_changed` checks validity and changedtick, not 'modifiable': a read-only
-      -- buffer (help, a viewer, a plugin's scratch) makes `nvim_buf_set_lines` raise
-      local applied, apply_err = pcall(apply, bufnr, line1, line2, new_lines)
-      if not applied then
-        -- the API error arrives with the closure's `file:line:` in front: not for the user's eyes
-        local reason = tostring(apply_err):gsub("^.-:%d+: ", "", 1)
-        notify.error("Could not write the answer into the buffer: " .. reason)
-      end
-    end)
+    local function send(confirmed)
+      local progress = require("lib.nvim.progress").create({ title = "[ai]" })
+      require("ai").ask({
+        prompt = block .. "\n\nTask: " .. task,
+        system = system,
+        -- Only the claude backend reads this today (Ai.Request's own doc),
+        -- but a rewrite/append/prepend answer is plausibly longer than a
+        -- short chat reply, and the plugin-wide default (4096) is sized for
+        -- the latter -- give edit requests more headroom before hitting it.
+        max_tokens = 8192,
+        confirm_rule = confirmed,
+      }, function(ok, res)
+        progress:finish()
+        if not ok then
+          ---@cast res LibErrorValue
+          local function report()
+            notify.error(res.message)
+          end
+          if
+            not ask_past_rule(res, confirmed, function()
+              send(true)
+            end, report)
+          then
+            report()
+          end
+          return
+        end
+        if edit.buffer_changed(bufnr, changedtick) then
+          notify.warn(
+            "Buffer changed while waiting for a response -- discarded it rather than risk editing the wrong lines"
+          )
+          return
+        end
+        if edit.is_truncated(res.stop_reason) then
+          notify.warn(
+            "Response was cut off (stop_reason: "
+              .. tostring(res.stop_reason)
+              .. ") -- discarded rather than write incomplete code. Try a smaller selection."
+          )
+          return
+        end
+        local new_lines = edit.parse_lines(res.text)
+        if #new_lines == 0 then
+          notify.warn("Empty response, buffer left unchanged")
+          return
+        end
+        -- `edit.buffer_changed` checks validity and changedtick, not 'modifiable': a read-only
+        -- buffer (help, a viewer, a plugin's scratch) makes `nvim_buf_set_lines` raise
+        local applied, apply_err = pcall(apply, bufnr, line1, line2, new_lines)
+        if not applied then
+          -- the API error arrives with the closure's `file:line:` in front: not for the user's eyes
+          local reason = tostring(apply_err):gsub("^.-:%d+: ", "", 1)
+          notify.error("Could not write the answer into the buffer: " .. reason)
+        end
+      end)
+    end
+    send()
   end
 
   if prompt ~= "" then
@@ -297,25 +373,38 @@ function M.explain_badge(context)
   end
 
   local cfg = require("ai").config()
-  require("ai").ask({
-    prompt = "Explain this briefly, in at most 3 sentences.",
-    context = context,
-  }, function(ok, res)
-    if not ok then
-      ---@cast res LibErrorValue
+  local function send(confirmed)
+    require("ai").ask({
+      prompt = "Explain this briefly, in at most 3 sentences.",
+      context = context,
+      confirm_rule = confirmed,
+    }, function(ok, res)
+      if not ok then
+        ---@cast res LibErrorValue
+        local function report()
+          require("ai.ui.badge").show({
+            title = "AI (error)",
+            message = res.message,
+            timeout_ms = cfg.ui.badge_timeout_ms,
+          })
+        end
+        if
+          not ask_past_rule(res, confirmed, function()
+            send(true)
+          end, report)
+        then
+          report()
+        end
+        return
+      end
       require("ai.ui.badge").show({
-        title = "AI (error)",
-        message = res.message,
+        title = "AI",
+        message = res.text,
         timeout_ms = cfg.ui.badge_timeout_ms,
       })
-      return
-    end
-    require("ai.ui.badge").show({
-      title = "AI",
-      message = res.text,
-      timeout_ms = cfg.ui.badge_timeout_ms,
-    })
-  end)
+    end)
+  end
+  send()
 end
 
 ---Stop every running stream (the panels' curl requests). Only streams: `ask`, `rewrite`/`append`/`prepend` and

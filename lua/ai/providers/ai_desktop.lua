@@ -21,6 +21,7 @@ require("ai.@types")
 local attachments = require("ai.attachments")
 local control_secret = require("ai.control_secret")
 local lib_error = require("lib.lua.error")
+local model_rule = require("ai.model_rule")
 local sse = require("ai.providers.sse")
 local transport = require("ai.providers.transport")
 local util = require("ai.providers.util")
@@ -143,6 +144,8 @@ local function build_body(req)
     model = req.model,
     timeout_ms = req.timeout_ms,
     project = req.project or nil,
+    -- A person confirmed this one request against the model rule; the server applies the rule itself.
+    confirm_rule = req.confirm_rule == true or nil,
   })
 end
 
@@ -178,11 +181,12 @@ function M.ask(req, cb)
     if data.error ~= nil then
       cb(
         false,
-        lib_error.new(
-          "api_error",
-          "ai_desktop error: " .. with_ollama_hint(error_message(data.error)),
-          data.error
-        )
+        model_rule.from_server(data, error_message(data.error), req.model)
+          or lib_error.new(
+            "api_error",
+            "ai_desktop error: " .. with_ollama_hint(error_message(data.error)),
+            data.error
+          )
       )
       return
     end
@@ -244,11 +248,12 @@ function M.stream(req, handlers)
         failed = true
         if handlers.on_error then
           handlers.on_error(
-            lib_error.new(
-              "api_error",
-              "ai_desktop error: " .. with_ollama_hint(error_message(decoded.error)),
-              decoded.error
-            )
+            model_rule.from_server(decoded, error_message(decoded.error), req.model)
+              or lib_error.new(
+                "api_error",
+                "ai_desktop error: " .. with_ollama_hint(error_message(decoded.error)),
+                decoded.error
+              )
           )
         end
         return
@@ -275,11 +280,12 @@ function M.stream(req, handlers)
       if refused and refused.error ~= nil then
         if handlers.on_error then
           handlers.on_error(
-            lib_error.new(
-              "api_error",
-              "ai_desktop error: " .. error_message(refused.error),
-              refused.error
-            )
+            model_rule.from_server(refused, error_message(refused.error), req.model)
+              or lib_error.new(
+                "api_error",
+                "ai_desktop error: " .. error_message(refused.error),
+                refused.error
+              )
           )
         end
         return

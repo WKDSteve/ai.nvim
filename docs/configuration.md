@@ -394,6 +394,57 @@ The list is not checked against the registry: an id may be listed before its
 provider exists (an id no provider has yet). A plugin on top of ai.nvim reads the policy
 with `require("ai").policy()` and may restrict further, never widen it.
 
+## Model rule
+
+You can write one line about AI models, in English or German, into a file of
+your machine: "prefer Opus, no Fable", "only Sonnet", "no local models". The
+file is `~/.local/share/ai-family/model-rule.json`, or the one
+`AI_MODEL_RULE_FILE` names. lib.nvim reads it and says which wording is
+understood (its `lib.nvim.model_rule` and `lib.lua.model_rule` modules). There
+is no option for it in `setup()`.
+
+ai.nvim reads the file before every request. No file or an empty one changes
+nothing. The rule only refuses: the allow-list and every other barrier are
+checked first and stay as they are.
+
+- **A model you named** (`req.model`, the active agent's model,
+  `completion.model`) is refused when the rule excludes it. No other model is
+  taken in its place.
+- **A model nobody named** (`model` in the config, or the provider's own
+  default) is replaced by another model of the same provider when the rule
+  prefers or leaves other families. When none is left, the request is refused.
+  A request never moves to another provider, and never from a local model to a
+  cloud one.
+- **claude-cli** would start the default of its own settings. While the rule
+  says anything about a Claude model, ai.nvim names one (`--model opus`,
+  `sonnet`, `haiku` or `fable`), also in place of a configured `best`,
+  `default` or `opusplan`. One of these three named by a request goes through:
+  which model it starts is not known here.
+- **copilot, a custom provider, an OpenAI-compatible endpoint** have no list of
+  models here, so ai.nvim picks none. For copilot the model in `COPILOT_MODEL`
+  is checked, since the CLI would take it. A model it cannot know is refused only
+  where the rule excludes unknown models ("only Sonnet", "no cloud").
+- **ai_desktop** applies the rule itself. ai.nvim also checks a named model
+  whose family it can tell; its refusal arrives as the same error.
+- **A file that cannot be read** is not "no rule": every cloud request is
+  refused until it is repaired. Local ones go through.
+
+A refusal is an error of kind `model_rule` (`err.data = { model, family, why,
+text }`), for example `ai: claude-fable-5-2 is off by the model rule "no
+Fable"`. The `:Ai` commands and keymaps then ask once whether to send this one
+request anyway (the default is No). Code calls get the error only; they can set
+`confirm_rule = true` on a request after asking their user. Nothing is stored.
+
+Limits:
+
+- An Ollama model counts as local unless its name says it runs in Ollama's
+  cloud (`gpt-oss:120b-cloud`, `glm-4.6:cloud`). A cloud model you gave another
+  name is taken as local: ai.nvim makes no extra request to find out.
+- Only requests that go through `require("ai")` are checked. A provider object
+  called directly (`require("ai.providers").get(id).ask(...)`) is not.
+- With a lib.nvim that lacks the two modules the rule is not looked at;
+  `:checkhealth ai` says so.
+
 ## Bulk requests
 
 `bulk.max_session_chars` caps the characters of all `req.bulk` requests of one

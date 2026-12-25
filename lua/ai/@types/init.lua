@@ -168,6 +168,7 @@
 ---@field effort? "low"|"medium"|"high"|"xhigh"|"max" How much the model may think and spend on the answer. The `claude` backend sends it (`output_config.effort`), only to a model that takes it (`Ai.Provider.accepts_effort`): a level the model lacks is lowered to the nearest one it has (`xhigh` on Opus 4.6 becomes `high`), an unknown value is dropped. `ollama` turns `"low"` into `think = false` (a thinking model answers without thinking first) and sends nothing for the other levels; ignored by the other providers
 ---@field bulk? Ai.BulkOptions Run this request under the guard rails for unattended bulk use (`ai.ask` only; see `Ai.BulkOptions`). Not combinable with `allow_unlisted`, `attachments` or `context`.
 ---@field allow_unlisted? boolean This request may use a provider outside `config.policy.allowed`. Set it only after asking the user; it exists so a caller with its own confirmation (a test mode for a provider the machine does not list) can go through, and so nothing steps outside the list by accident.
+---@field confirm_rule? boolean Let this one request through where the model rule of this machine would refuse it (`ai.model_rule`). Set it only after showing the person the contradiction; nothing is stored. It changes nothing where nothing is refused, and `ai_desktop` passes it on to its server.
 
 ---@class Ai.Response
 ---@field text string
@@ -195,6 +196,8 @@
 ---(the provider's API returned a
 ---structured error body; `err.data` is that body's own `error` field),
 ---`"invalid_response"` (a 200 response whose body could not be understood),
+---`"model_rule"` (the model rule of this machine speaks against the request, `ai.model_rule`;
+---`err.data = {model, family, why, text}`, `why` one of `"off"`, `"only"`, `"unread"`, `"unreadable"`),
 ---`"blocked"` (a provider-side safety/policy block, not a hard API error),
 ---`"bulk_limit"` (a bulk request went over `bulk.max_chars`, `bulk.max_total_chars` or
 ---`config.bulk.max_session_chars`; `err.data.reason` says which), `"cancelled"` (a bulk

@@ -264,6 +264,33 @@ The list is not checked against the registry, so an id may be listed before
 its provider exists. Plugins on top of ai.nvim read it with |ai.policy()| and
 may restrict further, never widen it.
 
+Model rule ~
+                                                              *ai-model-rule*
+One line about AI models, in English or German ("prefer Opus, no Fable",
+"only Sonnet"), in `~/.local/share/ai-family/model-rule.json` (another path:
+docs/configuration.md). lib.nvim reads it; `setup()` has no option for it.
+ai.nvim reads it before every request. No file or an empty one changes
+nothing, and the rule never lifts another barrier.
+
+  - A named model (`model` of a request or agent, `completion.model`) that is
+    excluded is refused, never replaced.
+  - A model nobody named (config or provider default) is replaced by one of the
+    same provider when the rule prefers or leaves other families; with none
+    left the request is refused. A request never moves to another provider,
+    nor from a local model to a cloud one.
+  - claude-cli: while the rule says anything about a Claude model, a model is
+    named to the CLI.
+  - ai_desktop applies the rule itself; its refusal is the same error.
+  - A file that cannot be read refuses every cloud request.
+
+A refusal is an error of kind `model_rule`. The `:Ai` commands and keymaps ask
+once whether this one request goes out anyway (default No); a code caller sets
+`confirm_rule` after asking its user.
+
+Limits: an Ollama model counts as local unless its name says it runs in
+Ollama's cloud (`:cloud`, `-cloud`); a cloud model under another name is not
+seen. A provider called directly, not through `require("ai")`, is not checked.
+
 Key profiles ~
                                                                     *ai-keys*
 More than one credential for the same provider -- a private key now, a company
@@ -553,6 +580,8 @@ require("ai").ask({req}, {cb})
     allow_unlisted  boolean?  this request may use a provider outside
                             `policy.allowed`; set it only after asking the
                             user, see |ai-policy|
+    confirm_rule  boolean?  let this one request through where the model rule
+                            refuses it, see |ai-model-rule|
     temperature  number?    sampling temperature; sent by claude, openai,
                             gemini and ollama, ignored by the others
     num_ctx      integer?   context window in tokens; only `ollama` sends it,
@@ -572,7 +601,8 @@ require("ai").ask({req}, {cb})
   table (`text`, `usage`, `stop_reason`, `provider`) on success, or a
   `LibErrorValue` on failure, whose `kind` is one of `missing_api_key`,
   `invalid_request`, `timeout`, `network_error`, `api_error`,
-  `invalid_response`, `blocked` or `provider_resolution` (a bulk request,
+  `invalid_response`, `blocked`, `model_rule` (|ai-model-rule|) or
+  `provider_resolution` (a bulk request,
   |ai-bulk|, can also fail with `bulk_limit` or `cancelled`; a request of an
   agent with the repo_prompt field, |:Ai-trust|, with `repo_prompt_invalid_path`,
   `repo_prompt_no_root`, `repo_prompt_missing`, `repo_prompt_too_large` or
@@ -946,6 +976,8 @@ Reports:
     warning for every value that was dropped to its default, for a malformed
     `policy.allowed`, for an unknown key under `policy` and for a misspelt
     `policy`.
+  - model rule -- the rule in one line and its file, warnings for parts that
+    are not understood and for an unreadable file (|ai-model-rule|).
   - provider policy -- whether there is an allow-list, an error for a
     malformed `policy.allowed`, an unknown key under `policy` or a misspelt
     `policy` (every provider is refused until it is fixed), and a warning

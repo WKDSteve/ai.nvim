@@ -304,6 +304,10 @@ function M.check()
     )
   end
 
+  -- ── Model rule ──────────────────────────────────────────────────────────
+  vim.health.start("ai.nvim: model rule")
+  require("ai.model_rule").health()
+
   -- ── Keys ────────────────────────────────────────────────────────────────
   vim.health.start("ai.nvim: key profiles")
   local keys = require("ai.keys")

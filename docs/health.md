@@ -70,6 +70,10 @@ What each section reports:
   them). Reporting only: an unrecognized model still reaches the provider
   and fails there as a normal API error, `opts.model` is never blocked here.
   See [configuration.md](configuration.md#model-ids).
+- **model rule** -- the [model rule](configuration.md#model-rule) of the
+  machine in one line and the file it comes from, a warning for each part that
+  is not understood and for a file that cannot be read, or a line saying that
+  this lib.nvim does not look at it.
 - **provider policy** -- whether `policy.allowed` is set, an error for a
   malformed `policy.allowed`, an unknown key under `policy` or a misspelt
   `policy` (every provider is refused until it is fixed), and a warning for a `provider`, a
