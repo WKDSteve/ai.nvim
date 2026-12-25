@@ -199,6 +199,14 @@ local function check(provider, req, named)
     default_named = default ~= nil,
     can = can,
   })
+  -- `can` is what may stand in, not what may start: the provider's own model stays when the rule prefers no other.
+  if
+    default
+    and (source == "left" or source == "nothing_left")
+    and core.decide(rule, core.family(default, is_local)) == "ok"
+  then
+    chosen, source = default, "default"
+  end
   if source == "nothing_left" then
     if confirmed then
       return nil, model
