@@ -24,6 +24,8 @@ return {
   },
   -- The HTTP providers: lib.nvim's curl starts the process (ai/providers/transport.lua). A sheet answers them from
   -- a stub (no curl); the measurement of the real request is a live sheet, which costs or needs a local server.
+  -- No feature sheet: the providers_*_spec specs answer the requests from stubs; a real request is a live sheet
+  -- (ai.live-*), which needs a paid key.
   {
     id = "ai.cloud-api",
     title = "Ask and stream through a cloud API (Claude, OpenAI, Gemini) with curl",
@@ -32,6 +34,7 @@ return {
     perf = "manual:a real request costs money on a paid key; the live sheets ai.live-claude, ai.live-openai and "
       .. "ai.live-gemini measure it under `testing sheets run --live`, only with Stefan's approval",
   },
+  -- No feature sheet: the live sheets need a running server, and a feature sheet that skips would be red on CI.
   {
     id = "ai.local-server",
     title = "Ask and stream through a local server (Ollama, ai-desktop) with curl",
