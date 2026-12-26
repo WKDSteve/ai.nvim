@@ -88,7 +88,7 @@ require("ai").setup({
     model = false,
     keymap = {
       trigger = "<C-\\><C-a>",    -- insert mode; manual mode only
-      accept = "<Tab>",            -- insert mode; falls through to normal Tab when nothing is shown
+      accept = "<Tab>",            -- insert mode; does what the key did before when nothing is shown
       dismiss = "<C-]>",           -- insert mode
     },
   },
@@ -115,7 +115,8 @@ configured model against `lua/ai/providers/models.lua`'s per-provider
 registry (Claude, Gemini, OpenAI) and warns about one it doesn't recognize.
 `ollama`/`ai_desktop` are deliberately exempt -- both run whatever local model
 the user has pulled or loaded, so there is no fixed catalogue to check
-against; any model id is accepted for them. ai-desktop decides by the model
+against; any model id is accepted for them, as for `claude-cli` and `copilot`,
+whose CLI takes the id itself. ai-desktop decides by the model
 name where a request goes (cloud backend or Ollama); when it reports that Ollama
 cannot be reached ("ollama: Could not establish connection ..."), the error
 adds "is Ollama running?". An unreachable ai-desktop itself is a plain network

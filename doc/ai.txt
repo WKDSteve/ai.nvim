@@ -512,10 +512,12 @@ with a different trigger and renderer.
   Mode  Default        Action id  Does ~
   i     <C-\><C-a>     trigger    Request a suggestion at the cursor
                                    (manual mode only)
-  i     <Tab>          accept     Insert the shown suggestion; falls
-                                   through to normal `<Tab>` when nothing
-                                   is shown or a completion-menu popup is
-                                   open (`pumvisible()`)
+  i     <Tab>          accept     Insert the shown suggestion; with
+                                   nothing shown, does what the key did
+                                   before (snippet jump, another plugin's
+                                   global `imap`); a plain `<Tab>` while a
+                                   completion-menu popup is open
+                                   (`pumvisible()`)
   i     <C-]>          dismiss    Clear the shown suggestion without
                                    inserting it
 
@@ -538,7 +540,8 @@ buffer or cursor has since changed is discarded rather than rendered, for
 the same reason.
 
 Set `completion.keymap.<name> = false` to drop just that one key, or
-`completion.enable = false` to disable the feature entirely.
+`completion.enable = false` to disable the feature entirely. With
+`keymaps.enable = false` none of the three keys is bound.
 
 ==============================================================================
 8. LUA API                                                          *ai-api*
@@ -852,8 +855,8 @@ characters; the file is removed once the request ends.
 ==============================================================================
 11. CONTEXT                                                      *ai-context*
 
-`Ai.ContextDefaults` fields, all boolean, independent (not mutually
-exclusive):
+`Ai.ContextDefaults` fields, independent (not mutually exclusive), all
+boolean except `mcp` and `mcp_allowed`:
 
   buffer        The current buffer, fenced and line-numbered.
   selection     The last visual selection's range, same format.
@@ -952,10 +955,10 @@ not a string is dropped to its default and reported by |:checkhealth|.
 Reports:
   - core -- Neovim version (>= 0.11), curl on PATH.
   - lib.nvim -- each required submodule (net.curl, harvest.scope, progress,
-    bindings.usercmd.composer, bindings.keymap), plus a specific check that
+    bindings.usercmd.composer, bindings.keymap).
+  - ui.nvim -- `ui.kit`, followed by a specific check that
     `lib.nvim.net.curl.fetch_stream` exists -- a too-old lib.nvim checkout
     has every other module present but not this one.
-  - ui.nvim -- `ui.kit`.
   - providers -- every registered provider id and whether `available()` is
     currently true (missing binary and/or API key otherwise). Never shows a
     key's value, only whether one is set. While `ANTHROPIC_BASE_URL` is set,
@@ -971,10 +974,14 @@ Reports:
     token and names the variable: the CLI applies the block after it has
     started, so it is not removed from the child, and it may override the
     login in the same way. Only whether the keys exist is looked up; no
-    value and nothing else of the files is ever read out or shown.
+    value and nothing else of the files is ever read out or shown. Each
+    available provider also names the attachment kinds it can carry, and an
+    available `copilot` adds lines about its CLI, login, token variables
+    and `isolate_home`.
   - configuration -- the active `provider` and `provider_order`, whether
-    usage reporting (|ai-usage|) is on and where it reports to, and a
-    warning for every value that was dropped to its default, for a malformed
+    usage reporting (|ai-usage|) is on and where it reports to, the bulk
+    session cap (|ai-bulk|), a warning for a model id unknown to its
+    provider, and a warning for every value that was dropped to its default, for a malformed
     `policy.allowed`, for an unknown key under `policy` and for a misspelt
     `policy`.
   - model rule -- the rule in one line and its file, warnings for parts that

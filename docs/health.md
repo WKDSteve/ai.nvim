@@ -4,11 +4,11 @@ What each section reports:
 
 - **core** -- Neovim version (>= 0.11), `curl` on `PATH`.
 - **lib.nvim** -- each required submodule (`net.curl`, `harvest.scope`,
-  `progress`, `bindings.usercmd.composer`, `bindings.keymap`), plus a
-  specific check that `lib.nvim.net.curl.fetch_stream` exists -- a too-old
-  `lib.nvim` checkout has every other module present but not this one.
+  `progress`, `bindings.usercmd.composer`, `bindings.keymap`).
 - **ui.nvim** -- `ui.kit`, which the answer panel, the badge and the prompts
-  are drawn with.
+  are drawn with, followed by a specific check that
+  `lib.nvim.net.curl.fetch_stream` exists -- a too-old `lib.nvim` checkout has
+  every other module present but not this one.
 - **providers** -- every registered provider id and whether `available()`
   is currently true (missing binary and/or API key otherwise). Never shows
   a key's value, only whether one is set. For each available provider, an
@@ -68,8 +68,8 @@ What each section reports:
   session cap is and how much of it this session has used. Also a warning for a configured
   `model`/`completion.model` that isn't a known id for its provider, per
   `lua/ai/providers/models.lua`'s registry (Claude/Gemini/OpenAI only --
-  `ollama`/`ai_desktop`/`claude-cli` run arbitrary local or CLI-side models, so any id is accepted for
-  them). Reporting only: an unrecognized model still reaches the provider
+  `ollama`/`ai_desktop`/`claude-cli`/`copilot` run arbitrary local or CLI-side models, so any id is
+  accepted for them). Reporting only: an unrecognized model still reaches the provider
   and fails there as a normal API error, `opts.model` is never blocked here.
   See [configuration.md](configuration.md#model-ids).
 - **model rule** -- the [model rule](configuration.md#model-rule) of the
