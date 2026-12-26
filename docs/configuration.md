@@ -48,7 +48,7 @@ require("ai").setup({
   keymaps = {
     enable = true,
     prefix = "<leader>a",
-    -- Per-action overrides, keyed by action id (ask/quick/explain):
+    -- Per-action overrides, keyed by action id (see BINDINGS.md), e.g.:
     --   keymaps = { quick = "<leader>xs" }     -- move just one
     --   keymaps = { explain = false }          -- disable just one
     -- `keymaps = false` (or `enable = false`) binds nothing: neither the
@@ -161,8 +161,8 @@ Set `completion.keymap.<name> = false` to drop just that one key, or
 while typing, not just on deliberate action. Against a paid cloud provider
 (Claude/OpenAI/Gemini) that is a real, ongoing cost, not a one-time one --
 consider setting `completion.provider = "ollama"` (or similar) alongside
-`trigger = "auto"` if that matters to you. `:checkhealth ai` warns about
-this combination.
+`trigger = "auto"` if that matters to you. `:checkhealth ai` warns whenever
+`trigger = "auto"` is set.
 
 ## Provider selection
 
