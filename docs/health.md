@@ -4,9 +4,11 @@ What each section reports:
 
 - **core** -- Neovim version (>= 0.11), `curl` on `PATH`.
 - **lib.nvim** -- each required submodule (`net.curl`, `harvest.scope`,
-  `progress`, `ui.kit`, `usercmd.composer`, `bindings.keymap`), plus a
+  `progress`, `bindings.usercmd.composer`, `bindings.keymap`), plus a
   specific check that `lib.nvim.net.curl.fetch_stream` exists -- a too-old
   `lib.nvim` checkout has every other module present but not this one.
+- **ui.nvim** -- `ui.kit`, which the answer panel, the badge and the prompts
+  are drawn with.
 - **providers** -- every registered provider id and whether `available()`
   is currently true (missing binary and/or API key otherwise). Never shows
   a key's value, only whether one is set. For each available provider, an
@@ -85,5 +87,14 @@ What each section reports:
   (`ai.policy.grant_bulk`: document text goes there unattended). An allowed id
   with no registered provider (yet) is an info line,
   not a warning. See [configuration.md](configuration.md#provider-policy).
+- **key profiles** -- each provider with `config.keys`, its profile and whether
+  the key is present (a warning when it is missing), plus a warning for each
+  part of `keys` that is not understood. See
+  [configuration.md](configuration.md#key-profiles).
+- **completion** -- whether it is enabled, the trigger mode and the provider it
+  uses; a warning whenever `trigger = "auto"`.
+- **optional integrations** -- whether `data.nvim` and `gitsuite.nvim` were found.
+- **declared tools** -- a pointer to `:Lib deps show`, with a `lib.nvim` that has
+  that module.
 - **composer route pre-flight** -- `:Ai`'s own route table, validated by
   `lib.nvim.bindings.usercmd.composer`.

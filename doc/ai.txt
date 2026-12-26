@@ -525,8 +525,8 @@ with a different trigger and renderer.
                        500) of no typing. An explicit opt-in: this means an
                        API call -- possibly against a paid cloud provider
                        -- on every idle pause, not just on deliberate
-                       action. |:checkhealth| ai warns if `trigger = "auto"`
-                       is combined with a cloud provider.
+                       action. |:checkhealth| ai warns whenever `trigger` is
+                       "auto".
 
 `config.completion.provider`/`.model` override `config.provider`/`.model`
 for completion requests only, e.g. to always complete against a local
@@ -679,7 +679,7 @@ require("ai").stream({req}, {handlers})
 
     on_chunk    function?  function(delta: string)
     on_done     function?  function(res: Ai.Response)
-    on_error    function?  function(err: string)
+    on_error    function?  function(err: LibErrorValue)
 
   Returns the running `vim.SystemObj` (or nil if no provider could be
   resolved) so a caller can `:kill()` it to cancel -- `ai.ui.panel` already
@@ -952,9 +952,10 @@ not a string is dropped to its default and reported by |:checkhealth|.
 Reports:
   - core -- Neovim version (>= 0.11), curl on PATH.
   - lib.nvim -- each required submodule (net.curl, harvest.scope, progress,
-    ui.kit, usercmd.composer, bindings.keymap), plus a specific check that
+    bindings.usercmd.composer, bindings.keymap), plus a specific check that
     `lib.nvim.net.curl.fetch_stream` exists -- a too-old lib.nvim checkout
     has every other module present but not this one.
+  - ui.nvim -- `ui.kit`.
   - providers -- every registered provider id and whether `available()` is
     currently true (missing binary and/or API key otherwise). Never shows a
     key's value, only whether one is set. While `ANTHROPIC_BASE_URL` is set,
@@ -984,11 +985,17 @@ Reports:
     for a `provider`,
     `completion.provider` or `provider_order` that falls outside the list
     and for a provider allowed only for this session.
+  - key profiles -- each provider with `config.keys`, its profile and
+    whether the key is present (|ai-keys|).
   - completion -- enabled?, `trigger` mode, the resolved
-    `completion.provider`. Warns if `trigger = "auto"` resolves to a paid
-    cloud provider, since that means an API call on every idle pause.
+    `completion.provider`. Warns whenever `trigger = "auto"`, since that
+    means a request on every idle pause, which costs money with a paid
+    cloud provider.
+  - optional integrations -- whether data.nvim and gitsuite.nvim were found.
+  - declared tools -- a pointer to `:Lib deps show`, with a lib.nvim that
+    has that module.
   - composer route pre-flight -- `:Ai`'s own route table, validated by
-    `lib.nvim.usercmd.composer`.
+    `lib.nvim.bindings.usercmd.composer`.
 
 ==============================================================================
 vim:tw=78:ts=8:ft=help:norl:
