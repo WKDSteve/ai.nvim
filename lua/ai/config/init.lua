@@ -410,6 +410,17 @@ local _issues = {}
 local switch_group = require("lib.nvim.normalize").normalize_switch_group
 
 ---@internal
+---`ui.enable` was never read and is gone. A configuration that still carries it
+---(or the boolean form `ui = false`) is accepted and the switch dropped without
+---a word: it changed nothing before either.
+---@param opts table the caller's copy, changed in place
+local function drop_retired_ui_switch(opts)
+  if type(opts.ui) == "table" then
+    opts.ui.enable = nil
+  end
+end
+
+---@internal
 ---A feature group (`keymaps`, `usercmds`, ...) is a table with an `enable`
 ---switch, but `keymaps = false` is the natural way to say "none of it". Turn a
 ---boolean written in place of such a table into the table form, so every reader
@@ -426,7 +437,8 @@ local switch_group = require("lib.nvim.normalize").normalize_switch_group
 ---@param issues string[]
 local function normalize_switch_groups(opts, issues)
   for key, default in pairs(DEFAULTS) do
-    if type(default) == "table" and type(default.enable) == "boolean" then
+    -- `ui` has no switch any more, but `ui = false` must not replace the group.
+    if type(default) == "table" and (type(default.enable) == "boolean" or key == "ui") then
       local value = opts[key]
       if value ~= nil and type(value) ~= "table" then
         opts[key] = switch_group(value)
@@ -579,6 +591,7 @@ function M.setup(user_opts)
   -- An old provider id (`loomai`) is the current one (`ai_desktop`) from here on.
   require("ai.providers.aliases").apply(user_opts)
   normalize_switch_groups(user_opts, _issues)
+  drop_retired_ui_switch(user_opts)
   warn_unknown_keys(user_opts, DEFAULTS, "")
   sanitize_values(user_opts, "", _issues)
   merge_agent_files(user_opts, _issues)

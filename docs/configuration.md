@@ -39,7 +39,6 @@ require("ai").setup({
   },
 
   ui = {
-    enable = true,
     progress_style = "auto",                  -- "auto" | "notify" | "statusline" | "echo" | "fidget" | "float" | "kit"
     panel_theme = "rounded",                   -- ui.kit theme/preset for the streaming panel
     badge_timeout_ms = 6000,
@@ -97,11 +96,14 @@ require("ai").setup({
 })
 ```
 
-A feature group (`ui`, `keymaps`, `which_key`, `usercmds`, `completion`) can also
+A feature group (`keymaps`, `which_key`, `usercmds`, `completion`) can also
 be written as a boolean: `keymaps = false` is `{ enable = false }`, `true` means
 the defaults. Any other value that is not a table (`keymaps = "off"`,
 `keymaps = 1`) is ignored -- the group keeps its defaults, `setup()` warns right
 away, and `:checkhealth ai` reports it under *configuration*.
+
+`ui` has no on/off switch. An `ui.enable` or `ui = false` left in an older
+configuration is accepted and ignored.
 
 ## Model ids
 

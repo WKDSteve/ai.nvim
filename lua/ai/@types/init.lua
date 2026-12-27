@@ -92,7 +92,6 @@
 ---@field cache_ms? integer `command` only: how long the key stays cached (at least 1000; default the whole session)
 
 ---@class Ai.UiOptions
----@field enable? boolean
 ---@field progress_style? "auto"|"notify"|"statusline"|"echo"|"fidget"|"float"|"kit" Passed straight to `lib.nvim.progress`
 ---@field panel_theme? string `ui.kit` theme/preset for the streaming answer panel
 ---@field badge_timeout_ms? integer Auto-dismiss delay for the explain badge (`kit.popup({type="note"})`)

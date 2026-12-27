@@ -17,7 +17,7 @@ describe("ai.config", function()
     assert.are.equal("ollama", cfg.provider)
     assert.are.equal("double", cfg.ui.panel_theme)
     -- Untouched nested defaults survive the merge.
-    assert.is_true(cfg.ui.enable)
+    assert.is_nil(cfg.ui.enable)
     assert.are.equal(60000, cfg.timeout_ms)
   end)
 
@@ -235,6 +235,17 @@ describe("ai.config", function()
         assert.is_true(cfg.usercmds.enable)
         assert.is_false(cfg.which_key.enable)
         assert.are.same({}, config.issues())
+        assert.are.equal(0, #messages)
+      end)
+
+      it("accepts the retired ui.enable and the boolean ui without a word", function()
+        local config = require("ai.config")
+        for _, ui in ipairs({ { enable = false, panel_theme = "double" }, false, true }) do
+          local cfg = config.setup({ ui = ui })
+          assert.is_nil(cfg.ui.enable)
+          assert.are.equal("table", type(cfg.ui))
+          assert.are.same({}, config.issues())
+        end
         assert.are.equal(0, #messages)
       end)
 

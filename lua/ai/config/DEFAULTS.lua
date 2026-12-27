@@ -117,7 +117,6 @@ local DEFAULTS = {
   },
 
   ui = {
-    enable = true,
     progress_style = "auto",
     panel_theme = "rounded",
     badge_timeout_ms = 6000,

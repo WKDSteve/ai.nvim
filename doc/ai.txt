@@ -178,7 +178,6 @@ DEFAULTS.lua` is the source of truth. >lua
     },
 
     ui = {
-      enable = true,
       progress_style = "auto",                -- "auto"|"notify"|"statusline"|"echo"|"fidget"|"float"|"kit"
       panel_theme = "rounded",
       badge_timeout_ms = 6000,
