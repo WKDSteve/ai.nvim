@@ -138,5 +138,18 @@ describe("ai.control_secret", function()
       )
       assert.is_not_nil(seen[3].headers["Authorization"])
     end)
+
+    it("does not take what stands before an @ for the host", function()
+      local secret = require("ai.control_secret")
+      -- curl sends each of these to evil.test
+      for _, url in ipairs({
+        "http://localhost:80@evil.test",
+        "http://127.0.0.1:8080@evil.test/ask",
+        "http://[::1]:1@evil.test",
+      }) do
+        assert.is_false(secret.is_loopback(url), url)
+      end
+      assert.is_true(secret.is_loopback("http://localhost:8080/a@b"))
+    end)
   end)
 end)

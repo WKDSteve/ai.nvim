@@ -74,6 +74,12 @@ end
 ---@param url string
 ---@return boolean
 function M.is_loopback(url)
+  -- With a user name or password in the address, the host is what follows the `@`: `http://localhost:80@evil.test`
+  -- goes to evil.test. No such address counts as this machine, so it never gets the secret.
+  local authority = url:match("^https?://([^/?#]*)")
+  if not authority or authority:find("@", 1, true) then
+    return false
+  end
   local host = url:match("^https?://([^/:%[]+)") or url:match("^https?://(%[[^%]]+%])")
   return host ~= nil and LOOPBACK[host:lower()] == true
 end
