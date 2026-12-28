@@ -179,6 +179,11 @@ local VALUE_SCHEMA = {
   -- compared with `== true`: a string "true" would silently mean off
   ai_desktop = "table",
   ["ai_desktop.project"] = "boolean",
+  -- the address is checked where it is used (`ai.context.web`), the rest reaches curl and a count
+  searxng = "table",
+  ["searxng.url"] = "string|false",
+  ["searxng.max_results"] = "integer>=1",
+  ["searxng.timeout_ms"] = "integer>=1",
   log_level = "number",
   ["ui.progress_style"] = { "auto", "notify", "statusline", "echo", "fidget", "float", "kit" },
   ["ui.badge_timeout_ms"] = "number",

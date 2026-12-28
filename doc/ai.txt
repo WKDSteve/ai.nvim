@@ -206,6 +206,14 @@ DEFAULTS.lua` is the source of truth. >lua
       conflict = false,         -- both sides of unresolved merge conflicts, via gitsuite.nvim (optional)
       mcp = false,              -- one read-only MCP tool call the caller names (see |ai-context|)
       mcp_allowed = {},         -- "<server>/<tool>" entries it may name; empty = no restriction
+      web = false,              -- search words for one web search (see |ai-context|)
+    },
+
+    -- A SearXNG instance for `context.web`; url = false = no web search
+    searxng = {
+      url = false,              -- https, or http for this machine
+      max_results = 5,          -- at most 20
+      timeout_ms = 10000,
     },
 
     -- Inline completion (ghost text at the cursor), see |ai-completion|.
@@ -706,8 +714,8 @@ require("ai.providers").register({provider})
 require("ai.context").assemble({opts})
   Build the context block for {opts} (`Ai.ContextDefaults`: `buffer`,
   `selection`, `diagnostics`, `cwd`, `structured_data`, `conflict`, `mcp`,
-  `mcp_allowed`, all boolean flags but `mcp` (a call) and `mcp_allowed` (a
-  list)). Every section is best-effort -- a scope that resolves to
+  `mcp_allowed`, `web`, all boolean flags but `mcp` (a call), `mcp_allowed` (a
+  list) and `web` (search words)). Every section is best-effort -- a scope that resolves to
   nothing (no visual selection active, no diagnostics present, no
   unresolved conflict) is silently omitted. `structured_data` needs
   data.nvim and `conflict` needs gitsuite.nvim, both optional soft
@@ -855,7 +863,7 @@ characters; the file is removed once the request ends.
 11. CONTEXT                                                      *ai-context*
 
 `Ai.ContextDefaults` fields, independent (not mutually exclusive), all
-boolean except `mcp` and `mcp_allowed`:
+boolean except `mcp`, `mcp_allowed` and `web`:
 
   buffer        The current buffer, fenced and line-numbered.
   selection     The last visual selection's range, same format.
@@ -878,6 +886,14 @@ boolean except `mcp` and `mcp_allowed`:
   mcp_allowed   "<server>/<tool>" entries a `mcp` call may name; empty (the
                 default) = no restriction, it only narrows; a malformed
                 value refuses every call.
+  web           Search words (or `{ query = "...", max_results = 3 }`) for
+                one search on the SearXNG instance `searxng.url`, made
+                before the request; title, address and snippet of each hit
+                are added as text. The words leave your machine and are only
+                ever the ones given here. The instance must be `https`, or
+                `http` for this machine, and must allow `format=json`.
+                Without `searxng.url` it adds nothing. The model cannot ask
+                for a search. Off by default.
 
 `require("ai").ask()`/`.stream()` prefix the request's `prompt` with the
 assembled context block, if any. The quick-action keymaps

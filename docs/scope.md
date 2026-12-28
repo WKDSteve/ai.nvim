@@ -96,6 +96,13 @@ of it the allow-list admits, and a provider outside the list is reachable only
 by a deliberate step (a confirmed `:Ai provider`, or `allow_unlisted` on one
 request).
 
+## A web search is context too
+
+`context.web = "..."` (see [configuration.md](configuration.md#web-search-as-context)) searches a SearXNG instance the
+user runs, once, before the request, and adds the hits with their addresses as text. It follows the rule of the MCP
+call below: **the caller names the search words; the model never sees a tool and cannot ask for a search.** It is not
+the `capabilities.web` of a provider, which stays `false`.
+
 ## A tool call is context, and the caller makes it
 
 `context.mcp = { server, tool, args }` (see [configuration.md](configuration.md)) makes one read-only MCP tool call

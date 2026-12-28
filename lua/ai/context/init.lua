@@ -233,6 +233,10 @@ function M.assemble(opts)
     require("ai.context.mcp").add(opts.mcp, sections, errors)
   end
 
+  if opts.web then
+    require("ai.context.web").add(opts.web, sections, errors)
+  end
+
   return table.concat(sections, "\n\n"), (#errors > 0 and errors or nil)
 end
 

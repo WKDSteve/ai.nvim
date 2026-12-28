@@ -155,6 +155,18 @@ local DEFAULTS = {
     -- `"<server>/<tool>"` entries a `context.mcp` call may name. Empty = no restriction (it narrows, it never
     -- widens); a malformed value refuses every call.
     mcp_allowed = {},
+    -- Search words for one web search before the request (a string, or `{ query, max_results }`), see
+    -- `searxng` below. Set it per request: the words leave this machine. Off by default.
+    web = false,
+  },
+
+  -- A SearXNG instance for `context.web` (see docs/scope.md). `url = false` (the default) = no web search,
+  -- and `context.web` adds nothing. The address must be `https`, or `http` for this machine. SearXNG hands
+  -- the search words to outside search engines; its settings must allow `format=json`.
+  searxng = {
+    url = false,
+    max_results = 5,
+    timeout_ms = 10000,
   },
 
   -- Inline completion (ghost text). "manual" (default): only the trigger

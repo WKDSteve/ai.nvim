@@ -37,6 +37,7 @@
 ---@field context? Ai.ContextDefaults Default context assembly for the quick-action keymaps
 ---@field completion? Ai.CompletionOptions Inline completion suggestions (ghost text)
 ---@field log_level? integer vim.log.levels
+---@field searxng? Ai.SearxngOptions Web search for `context.web`
 
 ---@class Ai.PolicyOptions
 ---@field allowed? string[] Provider ids this machine may use. Empty or absent (the default) means no restriction. Non-empty: `provider = "auto"` walks only these, and a request or `:Ai provider` naming anything else is refused unless the caller asked for it explicitly (`Ai.Request.allow_unlisted`, or a confirmed `:Ai provider`). A malformed value (not a list of strings) refuses every provider until it is fixed, and so does any other key under `policy` (a typo such as `alowed`): `allowed` is the only one. Ids are not checked against the registry, so an id may be listed before its provider exists.
@@ -49,6 +50,11 @@
 
 ---@class Ai.AiDesktopOptions
 ---@field project? boolean Name the project of the current buffer in a request to ai-desktop, which puts its `AGENTS.md` (else `CLAUDE.md`) and `USER.md` ahead of the system text (`lua/ai/project.lua`). `false` (default) = off. Not for a request with its own `system` and not for a bulk request.
+
+---@class Ai.SearxngOptions
+---@field url? string|false Base URL of a SearXNG instance for `context.web`: `https`, or `http` for this machine. `false` (default) = no web search
+---@field max_results? integer Hits put into the prompt (default 5, at most 20)
+---@field timeout_ms? integer How long a search may take (default 10000)
 
 ---@class Ai.UsageOptions
 ---@field report? boolean Report one metadata event per request (`POST /usage/events` of ai-desktop: provider, model, stream, outcome, error kind, token counts, duration -- never prompt, system or answer text). `false` (default) = off; it is one extra network request per AI request. Requests to the `ai_desktop` provider are never reported (the server records those itself).
@@ -114,6 +120,7 @@
 ---@field structured_data? boolean Include the flattened JSON/YAML/XML block under the cursor, via `data.nvim` (optional soft dep) -- off by default
 ---@field conflict? boolean Include both sides of every unresolved merge-conflict region in the buffer, labeled "ours"/"theirs", via `gitsuite.nvim` (optional soft dep) -- off by default
 ---@field mcp? Ai.ContextMcp|false One read-only MCP tool call the caller names (`{ server, tool, args }`; `server` is the id of a `lib.nvim.mcp` client the caller created), made before the request and added as text. The model never sees a tool. Off by default
+---@field web? string|Ai.ContextWeb|false Search words for one web search on the configured SearXNG instance (`searxng.url`), made before the request and added as text with the source URLs. Off by default; without an instance it adds nothing
 ---@field mcp_allowed? string[] `"<server>/<tool>"` entries a `context.mcp` call may name; empty (default) = no restriction, it only narrows. A malformed value refuses every call
 
 ---@class Ai.CompletionOptions

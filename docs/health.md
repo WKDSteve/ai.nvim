@@ -76,6 +76,8 @@ What each section reports:
   machine in one line and the file it comes from, a warning for each part that
   is not understood and for a file that cannot be read, or a line saying that
   this lib.nvim does not look at it.
+- **web search** -- the SearXNG address `context.web` would use, a warning for one that is not allowed, or a line
+  saying that no instance is configured. The check does not contact it.
 - **provider policy** -- whether `policy.allowed` is set, an error for a
   malformed `policy.allowed`, an unknown key under `policy` or a misspelt
   `policy` (every provider is refused until it is fixed), and a warning for a `provider`, a

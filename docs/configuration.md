@@ -69,6 +69,14 @@ require("ai").setup({
     conflict = false,            -- both sides of every unresolved merge conflict, labeled "ours"/"theirs", via gitsuite.nvim (optional soft dep); off by default
     mcp = false,                 -- one read-only MCP tool call the caller names, { server = "<lib.nvim.mcp client id>", tool = "...", args = {...} }; off by default (see scope.md)
     mcp_allowed = {},            -- "<server>/<tool>" entries a context.mcp call may name; empty = no restriction (narrows only); malformed = every call refused
+    web = false,                 -- search words for one web search before the request, see "Web search as context"; off by default
+  },
+
+  -- A SearXNG instance for context.web; url = false = no web search (see "Web search as context")
+  searxng = {
+    url = false,                 -- https, or http for this machine
+    max_results = 5,             -- hits put into the prompt, at most 20
+    timeout_ms = 10000,
   },
 
   -- Inline completion (ghost text at the cursor). "manual" (default): only
@@ -298,6 +306,29 @@ beginning and answers from the rest, which looks like a model that ignored the b
   larger than `num_ctx`. It still sends the request.
 - `false` sends no `num_ctx`: Ollama's own default (or `OLLAMA_CONTEXT_LENGTH` on the server) applies, and
   nothing is checked.
+
+## Web search as context
+
+With a [SearXNG](https://docs.searxng.org/) instance of your own, one request can carry the hits of a web search:
+
+```lua
+-- in your setup() options:  searxng = { url = "http://127.0.0.1:8888" },
+require("ai").ask({
+  prompt = "What changed in the latest Neovim release?",
+  context = { web = "neovim release notes" },   -- or { query = "...", max_results = 3 }
+}, on_answer)
+```
+
+ai.nvim searches once before the request and puts title, address and snippet of each hit into the prompt, marked as
+text from web pages rather than instructions. The model cannot search by itself (see [scope.md](scope.md)).
+
+- **The search words leave your machine.** SearXNG hands them to outside search engines, so they are only ever the
+  words you give -- never the prompt, a selection or a buffer.
+- The instance must answer `format=json`: add `json` to `search.formats` in its `settings.yml`.
+- `searxng.url` is the base URL. `https` is always fine; plain `http` only for this machine (`localhost`,
+  `127.0.0.1`, `[::1]`). An address with a user name or password is refused.
+- Without `searxng.url` the `web` section is empty and nothing is said. With one, a search that fails is reported like
+  any other context section that could not be gathered, and the request goes out without it.
 
 ## Project profile (ai-desktop)
 

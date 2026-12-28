@@ -308,6 +308,20 @@ function M.check()
   vim.health.start("ai.nvim: model rule")
   require("ai.model_rule").health()
 
+  -- ── Web search ──────────────────────────────────────────────────────────
+  vim.health.start("ai.nvim: web search (context.web)")
+  local searxng = require("ai.config").get().searxng or {}
+  if not searxng.url then
+    vim.health.info("no SearXNG instance (searxng.url): context.web adds nothing")
+  else
+    local base, why = require("ai.context.web").base_url(searxng.url)
+    if base then
+      vim.health.ok("SearXNG: " .. base .. " (not contacted by this check)")
+    else
+      vim.health.warn("searxng.url " .. why)
+    end
+  end
+
   -- ── Keys ────────────────────────────────────────────────────────────────
   vim.health.start("ai.nvim: key profiles")
   local keys = require("ai.keys")
