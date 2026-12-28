@@ -89,6 +89,10 @@ that start a process, testing.nvim `docs/SHEETS.md`) are what `testing perf`
 measures; the HTTP providers are marked there as measured only by the live
 sheets.
 
+`ai-desktop-fallback-chain` streams from a stand-in ai-desktop on a loopback port
+(`TESTS/sheets/fixtures/ai_desktop_chain.lua`) whose first model fails: the events
+without text are passed over, and a chain that fails whole is one readable error.
+
 No sheet reaches a provider: `TESTS/sheets/_helpers.lua` registers a stand-in
 provider `sheet` that answers asynchronously and records each request (the
 three sheets above use stand-in CLIs and a stub of curl instead). The
