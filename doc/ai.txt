@@ -710,6 +710,18 @@ require("ai.providers").register({provider})
   Add the id to `config.provider_order` to make it reachable through
   `provider = "auto"`.
 
+                                                                *ai.target()*
+require("ai").target({req})
+  Where {req} would go, without sending it or fetching a key: a table
+  `{ provider, model }` after the defaults, the allow-list and the model
+  rule, or nil and the error that would refuse it.
+
+                                                                 *ai-headless*
+Headless
+  `scripts/headless.lua` makes one request without an editor: one JSON line
+  on stdin, JSON lines on stdout, the policy from the environment of the
+  starting program. See docs/headless.md.
+
                                                         *ai.context.assemble()*
 require("ai.context").assemble({opts})
   Build the context block for {opts} (`Ai.ContextDefaults`: `buffer`,

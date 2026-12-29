@@ -273,6 +273,19 @@ local function dispatch(provider, resolved, cb, alive)
   provider.ask(resolved, cb)
 end
 
+---Where `req` would go, without sending it or fetching a key: the provider and the model after the defaults, the
+---allow-list and the model rule.
+---@param req Ai.Request
+---@return { provider: string, model: string|nil }|nil target
+---@return LibErrorValue|nil err why it would be refused
+function M.target(req)
+  local provider, err, resolved = resolve(req)
+  if not provider then
+    return nil, err
+  end
+  return { provider = provider.id, model = resolved.model }
+end
+
 ---Ask once, non-streaming. With `req.bulk` set the request runs under the
 ---guard rails of `ai.bulk` (size and budget caps, concurrency, strict policy,
 ---temperature 0 where the model takes one) and a handle is returned:
