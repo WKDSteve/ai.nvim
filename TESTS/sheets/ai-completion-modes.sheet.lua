@@ -15,8 +15,7 @@ return {
         dofile(vim.fn.getcwd() .. "/TESTS/sheets/_helpers.lua")
         _G.use_fake("42")
         require("ai").setup({ provider = "sheet", completion = { enable = true, trigger = "manual" } })
-        vim.cmd("checkhealth ai")
-        _G.health = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
+        _G.health = _G.health_report()
       ]],
       timeout = 30000,
       note = "completion = manual; :checkhealth ai",
@@ -65,8 +64,7 @@ return {
     },
     {
       lua = [[
-        vim.cmd("checkhealth ai")
-        _G.health = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
+        _G.health = _G.health_report()
       ]],
       timeout = 30000,
     },
@@ -113,8 +111,7 @@ return {
     { wait = [[_G.line() == "local x = \t"]], note = "is a plain tab" },
     {
       lua = [[
-        vim.cmd("checkhealth ai")
-        _G.health = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
+        _G.health = _G.health_report()
       ]],
       timeout = 30000,
     },

@@ -97,6 +97,18 @@ function _G.line()
   return vim.api.nvim_buf_get_lines(0, 0, 1, false)[1]
 end
 
+---Run `:checkhealth ai` and return its report. Neovim 0.13 writes the report after the command returned; the filetype
+---is set once it is whole (before 0.13 the command does both itself, and nothing is waited for).
+---@return string
+function _G.health_report()
+  vim.cmd("checkhealth ai")
+  local written = vim.wait(20000, function()
+    return vim.bo.filetype == "checkhealth"
+  end, 10)
+  assert(written, "the report of :checkhealth ai was not written in time")
+  return table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
+end
+
 ---Every request the fake provider got, in order: `{ kind = "ask"|"stream", prompt, system }`.
 _G.requests = {}
 

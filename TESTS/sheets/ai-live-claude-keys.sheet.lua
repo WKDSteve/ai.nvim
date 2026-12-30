@@ -96,6 +96,8 @@ return {
     {
       lua = [[
         vim.cmd("checkhealth ai")
+        -- Neovim 0.13 writes the report after the command returned; the filetype is set once it is whole
+        assert(vim.wait(20000, function() return vim.bo.filetype == "checkhealth" end, 10), "no report in time")
         _G.health = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
         vim.cmd("bwipeout!")
       ]],
